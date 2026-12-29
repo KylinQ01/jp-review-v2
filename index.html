@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>蓝染日课 · 标准日本语 初级上 · 24 课</title>
+<script>
+/* 首屏前先套用已保存的主题，避免夜染用户刷新时闪白 */
+try { var _s = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); if (_s && _s.theme === 'night') document.documentElement.setAttribute('data-theme', 'night'); } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button type="button" class="skip" data-act="skip-main">跳到主内容</button>
+<div class="app">
+  <aside class="side" aria-label="站点侧栏">
+    <a class="brand" href="#/home" aria-label="蓝染日课 · 回到概览">
+      <span class="brand-mark" aria-hidden="true">あ</span>
+      <span class="brand-txt"><b>蓝染日课</b><i>标准日本语 初级上 · 24 课</i></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="主导航"></nav>
+    <div class="sidefoot" id="sidefoot"></div>
+  </aside>
+  <div class="main">
+    <header class="topbar" id="topbar">
+      <div class="tb-in">
+        <div class="crumb" id="crumb"></div>
+        <div class="tb-right" id="topright"></div>
+      </div>
+    </header>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="底部导航"></nav>
+<div class="drawer" id="drawer" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+<script src="data/kana.js"></script>
+<script src="data/extras.js"></script>
+<script src="data/lessons1.js"></script>
+<script src="data/lessons2.js"></script>
+<script src="data/lessons3.js"></script>
+<script src="data/lessons4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

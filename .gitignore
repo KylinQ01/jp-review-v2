@@ -1,0 +1,13 @@
+# 本地 QA 遗留目录（截图 / 原始录像 / 归档，不参与发布）
+_qa/
+
+# 测试运行产物（截图、录像）
+tests/out/
+
+# 依赖与系统文件
+node_modules/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+*.zip
