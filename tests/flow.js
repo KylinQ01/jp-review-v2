@@ -287,6 +287,7 @@ function check(name, cond, extra) {
   /* ================= Reduced motion ================= */
   const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await rctx.addInitScript({ path: PRESET });
+  await rctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); d.prefs = Object.assign({}, d.prefs, { reduceMotion: true }); localStorage.setItem('jph_review_v1', JSON.stringify(d)); } catch (e) {} });
   const rp = await rctx.newPage();
   await rp.goto(URL);
   await rp.waitForTimeout(400);

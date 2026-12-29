@@ -242,7 +242,7 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 - **Responsive breakpoints**: below 1180px the sidebar becomes an icon rail; below 767px the layout switches to mobile and tables become cards
 - **Hash routing and deep links**: `#/home`, `#/kana`, `#/lessons`, `#/lesson/7`, `#/words`, `#/grammar`, `#/quiz`, `#/extras`, `#/data`, with back/forward support
 - **Accessibility**: skip-to-main link, `aria-label`, `aria-current`, `role="switch"`, `aria-live` region, keyboard-operable buttons, and visible focus styles
-- **Reduced motion**: respects `prefers-reduced-motion`, disabling entrance animations, shockwaves, 3D tilt, and cursor glow automatically
+- **Reduced motion**: an in-app switch on the Settings page (off by default to keep the full motion experience); when enabled it disables entrance animations, shockwaves, 3D tilt, and cursor glow. It is not auto-triggered by OS animation settings
 
 ## Visual and motion system
 
@@ -268,7 +268,7 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 | Navigation and drawer | Mobile drawer slide-in, scrim fade-in, bottom tab indicator slide |
 | Click feedback | Global click ripple `rip` and pressed button states |
 
-Every animation has a `prefers-reduced-motion` fallback.
+Every animation has an in-app "Reduce motion" switch as its fallback (off by default, so turning off Windows system animations does not silently disable all site motion).
 
 ## Tech stack
 
@@ -329,13 +329,13 @@ python -m http.server 8765
 
 ## Automated verification
 
-`tests/` ships 5 Playwright regression scripts covering flows, navigation, motion, gamification, and page structure — **182 assertions in total**, all currently passing:
+`tests/` ships 5 Playwright regression scripts covering flows, navigation, motion, gamification, and page structure — **187 assertions in total**, all currently passing:
 
 | Script | Assertions | Coverage |
 | --- | --- | --- |
 | `tests/flow.js` | 48 | End-to-end flow: home / kana / lessons / word SRS / grammar / quiz / appendix / import & export |
 | `tests/nav.js` | 19 | Sidebar / mobile tab bar / drawer / deep links / back-forward |
-| `tests/motion.js` | 34 | Entrance, nav motion, shockwaves, bounce, reduced motion |
+| `tests/motion.js` | 39 | Entrance, nav motion, shockwaves, bounce, reduced-motion switch and default motion unaffected by OS settings |
 | `tests/game.js` | 46 | XP, levels, combo, milestones, sound effects and preferences |
 | `tests/page.js` | 35 | Page structure, breakpoints, View Transition fallback path |
 

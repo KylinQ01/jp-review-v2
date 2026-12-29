@@ -255,6 +255,42 @@ function check(name, cond, extra) {
   check('语法搜索可筛选', /14|15|16|17|18|19|20|2[0-9]|3[0-9]/.test(gcount), gcount.replace(/\s+/g, ' ').slice(0, 30));
   await page.screenshot({ path: path.join(OUT, 'grammar-search.png') });
 
+  // 13) 系统开启「减弱动效」但站内未开启：默认仍完整播放动效（修复 Windows MinAnimate=0 导致全站无动画）
+  const osctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  await osctx.addInitScript({ path: PRESET });
+  const osp = await osctx.newPage();
+  osp.on('console', m => { if (m.type() === 'error') errs.push('OS:' + m.text()); });
+  osp.on('pageerror', e => errs.push('OS:PAGEERROR ' + e.message));
+  await osp.goto(URL);
+  await osp.waitForTimeout(300);
+  const osRed = await osp.evaluate(() => {
+    const root = document.documentElement;
+    const first = document.querySelector('.pg > *');
+    return { cls: root.className, reduceCls: root.classList.contains('reduce-motion'), anim: first ? getComputedStyle(first).animationName : '', dur: first ? getComputedStyle(first).animationDuration : '' };
+  });
+  check('系统减弱动效不覆盖站内默认：入场动画照常播放', !osRed.reduceCls && osRed.anim === 'pgRise' && osRed.dur !== '0.01ms', JSON.stringify(osRed));
+  await osp.evaluate(() => window.__PRESET_MID());
+  await osp.waitForTimeout(700);
+  await osp.evaluate(() => { location.hash = '#/data'; });
+  await osp.waitForTimeout(700);
+  const sw = await osp.$('[data-act="toggle-reduce-motion"]');
+  check('设置页出现「减弱动效」开关且默认关闭', !!sw && (await sw.getAttribute('aria-checked')) === 'false');
+  if (sw) {
+    await sw.click();
+    await osp.waitForTimeout(150);
+    const on = await osp.evaluate(() => ({ cls: document.documentElement.classList.contains('reduce-motion'), aria: document.querySelector('[data-act="toggle-reduce-motion"]').getAttribute('aria-checked'), pref: JSON.parse(localStorage.getItem('jph_review_v1')).prefs.reduceMotion }));
+    check('打开「减弱动效」后立即生效并持久化', on.cls && on.aria === 'true' && on.pref === true, JSON.stringify(on));
+    await osp.reload();
+    await osp.waitForTimeout(400);
+    const on2 = await osp.evaluate(() => ({ cls: document.documentElement.classList.contains('reduce-motion'), op: getComputedStyle(document.querySelector('.pg > *')).opacity }));
+    check('刷新后「减弱动效」保持开启且内容直接可见', on2.cls && on2.op === '1', JSON.stringify(on2));
+    await osp.evaluate(() => { const b = document.querySelector('[data-act="toggle-reduce-motion"]'); if (b) b.click(); });
+    await osp.waitForTimeout(150);
+    const off = await osp.evaluate(() => ({ cls: document.documentElement.classList.contains('reduce-motion'), pref: JSON.parse(localStorage.getItem('jph_review_v1')).prefs.reduceMotion }));
+    check('再次关闭后恢复完整动效', !off.cls && off.pref === false, JSON.stringify(off));
+  }
+  await osctx.close();
+
   check('全程无控制台错误', errs.length === 0, errs.join(' | ').slice(0, 300));
 
   console.log(results.join('\n'));

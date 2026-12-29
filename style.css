@@ -1891,24 +1891,40 @@ html.boot-in .tabbar{animation:tabbarIn .64s var(--e-spring) both;animation-dela
   .pv-note{grid-column:auto;font-size:12px}
 }
 
-/* ---------- 12 · Reduced motion ---------- */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    animation:none!important;
-    animation-duration:.01ms!important;
-    animation-delay:0ms!important;
-    animation-iteration-count:1!important;
-    transition-duration:.01ms!important;
-    transition-delay:0ms!important;
-    scroll-behavior:auto!important;
-  }
-  html{scroll-behavior:auto}
-  .pg > *,.pg .krow,.pg .wrow,.pg .lcard,.pg .qcard,.pg .dye,.pg .wk-bar,#gres .ggroup,.acc-pad > *{
-    animation:none!important;opacity:1!important;filter:none!important;transform:none!important;
-  }
-  .nv-ind,.nv-ind.moving i,.nv.on .nv-ico,.nv.on .nv-l,.nv-b{animation:none!important;transition:none!important}
-  .pg-wash{display:none!important}
-  #fxc,.fx-flash,.xp-pop,.lvl-overlay{display:none!important}
-  .dye:hover,.dye:hover::after{transform:none}
-  .body::before{animation:none}
+/* ---------- 12 · Reduced motion（由站内「减弱动效」开关控制，默认关闭以完整播放动效） ---------- */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after{
+  animation:none!important;
+  animation-duration:.01ms!important;
+  animation-delay:0ms!important;
+  animation-iteration-count:1!important;
+  transition-duration:.01ms!important;
+  transition-delay:0ms!important;
+  scroll-behavior:auto!important;
 }
+html.reduce-motion{scroll-behavior:auto}
+html.reduce-motion .pg > *,
+html.reduce-motion .pg .krow,
+html.reduce-motion .pg .wrow,
+html.reduce-motion .pg .lcard,
+html.reduce-motion .pg .qcard,
+html.reduce-motion .pg .dye,
+html.reduce-motion .pg .wk-bar,
+html.reduce-motion #gres .ggroup,
+html.reduce-motion .acc-pad > *{
+  animation:none!important;opacity:1!important;filter:none!important;transform:none!important;
+}
+html.reduce-motion .nv-ind,
+html.reduce-motion .nv-ind.moving i,
+html.reduce-motion .nv.on .nv-ico,
+html.reduce-motion .nv.on .nv-l,
+html.reduce-motion .nv-b{animation:none!important;transition:none!important}
+html.reduce-motion .pg-wash{display:none!important}
+html.reduce-motion #fxc,
+html.reduce-motion .fx-flash,
+html.reduce-motion .xp-pop,
+html.reduce-motion .lvl-overlay{display:none!important}
+html.reduce-motion .dye:hover,
+html.reduce-motion .dye:hover::after{transform:none}
+html.reduce-motion .body::before{animation:none}

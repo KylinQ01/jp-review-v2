@@ -125,7 +125,7 @@
       };
     }) : [];
     var pr = (raw && raw.prefs && typeof raw.prefs === 'object') ? raw.prefs : {};
-    s.prefs = { autoSpeak: pr.autoSpeak !== false, sfx: pr.sfx !== false };
+    s.prefs = { autoSpeak: pr.autoSpeak !== false, sfx: pr.sfx !== false, reduceMotion: pr.reduceMotion === true };
     /* 游戏化：老存档没有 game 字段时，按已有进度折算经验，避免老用户从 Lv.1 重来 */
     var rawG = (raw && raw.game && typeof raw.game === 'object') ? raw.game : null;
     if (rawG) {
@@ -175,6 +175,7 @@
     $$('.switch[data-act="toggle-theme"]').forEach(function (b) { b.setAttribute('aria-checked', String(night)); });
     $$('.switch[data-act="toggle-autospeak"]').forEach(function (b) { b.setAttribute('aria-checked', String(autoSpeakOn())); });
     $$('.switch[data-act="toggle-sfx"]').forEach(function (b) { b.setAttribute('aria-checked', String(sfxOn())); });
+    $$('.switch[data-act="toggle-reduce-motion"]').forEach(function (b) { b.setAttribute('aria-checked', String(reduced())); });
     $$('.themebtn').forEach(function (b) {
       b.innerHTML = icon(night ? 'sun' : 'moon');
       b.setAttribute('aria-label', night ? '切换到日染主题' : '切换到夜染主题');
@@ -462,8 +463,10 @@
   function pick(a, n) { return shuffle(a).slice(0, n); }
   function stripTags(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, ''); }
   function reduced() {
-    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-    catch (e) { return false; }
+    return !!(S && S.prefs && S.prefs.reduceMotion === true);
+  }
+  function applyMotion() {
+    document.documentElement.classList.toggle('reduce-motion', reduced());
   }
   /* 高亮：先转义再包裹，防注入 */
   function hl(text, q) {
@@ -2852,6 +2855,10 @@
             '<div class="pref-t"><b>游戏音效</b><span>答对、升级、落章时的合成提示音（浏览器实时合成，不加载外部文件）。</span></div>' +
             '<button type="button" class="switch" role="switch" aria-checked="' + sfxOn() + '" data-act="toggle-sfx" aria-label="游戏音效"><i></i></button>' +
           '</div>' +
+          '<div class="prefrow">' +
+            '<div class="pref-t"><b>减弱动效</b><span>关闭入场、冲击波、粒子彩纸、翻卡与 3D 倾斜等装饰动效，只保留必要状态变化。默认关闭，保持完整动效演出。</span></div>' +
+            '<button type="button" class="switch" role="switch" aria-checked="' + reduced() + '" data-act="toggle-reduce-motion" aria-label="减弱动效"><i></i></button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
       '<div class="danger">' +
@@ -3221,6 +3228,15 @@
         toast(sfxOn() ? '已开启游戏音效' : '已关闭游戏音效');
         return;
       }
+      case 'toggle-reduce-motion': {
+        S.prefs = S.prefs || {};
+        S.prefs.reduceMotion = !reduced();
+        save();
+        applyMotion();
+        syncPrefs();
+        toast(reduced() ? '已开启减弱动效' : '已恢复完整动效演出');
+        return;
+      }
       case 'skip-main': {
         var target = document.querySelector('#view [data-focus]') || document.querySelector('#view h1') || $('#view');
         if (target) { if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1'); try { target.focus(); } catch (e) {} }
@@ -3433,6 +3449,7 @@
     var cold = isColdStart();
     /* 首次进场：侧栏滑入 + 导航逐项落位 + 顶栏/底栏入场（1.5s 后撤掉标记，避免影响后续切换） */
     var rootEl = document.documentElement;
+    applyMotion();
     if (!reduced()) {
       rootEl.classList.add('boot-in');
       setTimeout(function () { rootEl.classList.remove('boot-in'); }, 1500);

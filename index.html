@@ -7,7 +7,7 @@
 <title>蓝染日课 · 标准日本语 初级上 · 24 课</title>
 <script>
 /* 首屏前先套用已保存的主题，避免夜染用户刷新时闪白 */
-try { var _s = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); if (_s && _s.theme === 'night') document.documentElement.setAttribute('data-theme', 'night'); } catch (e) {}
+try { var _s = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); if (_s && _s.theme === 'night') document.documentElement.setAttribute('data-theme', 'night'); if (_s && _s.prefs && _s.prefs.reduceMotion === true) document.documentElement.classList.add('reduce-motion'); } catch (e) {}
 </script>
 <link rel="stylesheet" href="style.css">
 </head>

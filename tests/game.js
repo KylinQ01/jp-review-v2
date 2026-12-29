@@ -340,6 +340,7 @@ const answer = async (page, right) => {
   /* ---------- J. 减弱动效：记录经验但不播粒子/飘字/升级演出 ---------- */
   const rctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   await rctx.addInitScript({ path: PRESET });
+  await rctx.addInitScript(() => { try { const d = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); d.prefs = Object.assign({}, d.prefs, { reduceMotion: true }); localStorage.setItem('jph_review_v1', JSON.stringify(d)); } catch (e) {} });
   const rp = await rctx.newPage();
   rp.on('console', m => { if (m.type() === 'error') errs.push('R:' + m.text()); });
   rp.on('pageerror', e => errs.push('R:PAGEERROR ' + e.message));
