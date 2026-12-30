@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>蓝染日课 · 标准日本语 初级上 · 24 课</title>
+<meta name="theme-color" content="#4F46E5">
+<meta name="description" content="蓝染日课：标准日本语初级上 24 课纯静态复习站，含五十音、单词闪卡、语法速查、听写、N5 模拟考、跟读录音与离线安装。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <script>
 /* 首屏前先套用已保存的主题，避免夜染用户刷新时闪白 */
-try { var _s = JSON.parse(localStorage.getItem('jph_review_v1') || '{}'); if (_s && _s.theme === 'night') document.documentElement.setAttribute('data-theme', 'night'); if (_s && _s.prefs && _s.prefs.reduceMotion === true) document.documentElement.classList.add('reduce-motion'); } catch (e) {}
+try {
+  var _s = JSON.parse(localStorage.getItem('jph_review_v1') || '{}');
+  var _th = _s && _s.theme;
+  if (['day', 'night', 'sakura', 'washi', 'yozakura'].indexOf(_th) >= 0) document.documentElement.setAttribute('data-theme', _th);
+  if (_s && _s.prefs && _s.prefs.reduceMotion === true) document.documentElement.classList.add('reduce-motion');
+} catch (e) {}
 </script>
 <link rel="stylesheet" href="style.css">
 </head>

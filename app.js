@@ -33,9 +33,11 @@
     { id: 'home', name: '概览', icon: 'home', href: '#/home' },
     { id: 'kana', name: '五十音', icon: 'kana', href: '#/kana' },
     { id: 'lessons', name: '课程 · 24', icon: 'lessons', href: '#/lessons' },
+    { id: 'roadmap', name: '学习路线', icon: 'route', href: '#/roadmap' },
     { id: 'words', name: '单词复习', icon: 'words', href: '#/words' },
     { id: 'grammar', name: '语法速查', icon: 'grammar', href: '#/grammar' },
     { id: 'quiz', name: '测验', icon: 'quiz', href: '#/quiz' },
+    { id: 'rewards', name: '成就', icon: 'award', href: '#/rewards' },
     { id: 'extras', name: '附录表', icon: 'extras', href: '#/extras' },
     { id: 'data', name: '导入导出', icon: 'data', href: '#/data' }
   ];
@@ -48,7 +50,9 @@
   ];
   var MORE_ITEMS = [
     { id: 'kana', name: '五十音', icon: 'kana', href: '#/kana' },
+    { id: 'roadmap', name: '学习路线', icon: 'route', href: '#/roadmap' },
     { id: 'grammar', name: '语法速查', icon: 'grammar', href: '#/grammar' },
+    { id: 'rewards', name: '成就与主题', icon: 'award', href: '#/rewards' },
     { id: 'extras', name: '附录表', icon: 'extras', href: '#/extras' },
     { id: 'data', name: '导入导出', icon: 'data', href: '#/data' }
   ];
@@ -57,15 +61,40 @@
     { type: 'sound', name: '听音选字', icon: 'speaker', desc: '听发音，从四个假名里选出正确的一个' },
     { type: 'word', name: '单词日→中', icon: 'words', desc: '看日文单词，选出中文释义' },
     { type: 'mean', name: '单词中→日', icon: 'grammar', desc: '看中文，选出对应的日文' },
-    { type: 'sentence', name: '例句理解', icon: 'quiz', desc: '看例句，选出正确的中文翻译' }
+    { type: 'sentence', name: '例句理解', icon: 'quiz', desc: '看例句，选出正确的中文翻译' },
+    { type: 'dictation', name: '听音写词', icon: 'speaker', desc: '听发音，写出对应的日文单词' },
+    { type: 'spell', name: '看中文写日文', icon: 'pencil', desc: '看中文，亲手写出日文单词' }
   ];
-  var QUIZ_TYPE_NAME = { kana: '假名识读', sound: '听音选字', word: '单词日→中', mean: '单词中→日', sentence: '例句理解', lesson: '本课单词测试', mistakes: '错题重练' };
+  var QUIZ_TYPE_NAME = { kana: '假名识读', sound: '听音选字', word: '单词日→中', mean: '单词中→日', sentence: '例句理解', lesson: '本课单词测试', mistakes: '错题重练', dictation: '听音写词', spell: '看中文写日文', weak: '弱项专练' };
   var WORD_DIFFS = [
     { id: 'easy', name: '简单', desc: '短假名、基础词与入门课' },
     { id: 'medium', name: '中等', desc: '较长读音、汉字词与进阶课' },
     { id: 'hard', name: '困难', desc: '长词、汉字词与高阶课次' }
   ];
   var WORD_DIFF_NAME = { easy: '简单', medium: '中等', hard: '困难' };
+  var THEMES = [
+    { id: 'day', name: '日染', desc: '靛蓝与晨光，默认浅色主题', sw: ['#F3F5FB', '#4F46E5', '#7C3AED'], dark: false, need: function () { return true; }, hint: '默认可用' },
+    { id: 'night', name: '夜染', desc: '深蓝夜色，适合夜间复习', sw: ['#05070F', '#818CF8', '#22D3EE'], dark: true, need: function () { return true; }, hint: '默认可用' },
+    { id: 'sakura', name: '樱染', desc: '樱粉与浅紫的春日配色', sw: ['#FFF5F8', '#E11D74', '#A855F7'], dark: false, need: function () { return Object.keys(S.learned).length >= 4; }, hint: '学完 4 课解锁' },
+    { id: 'washi', name: '和纸', desc: '暖白纸张与朱墨色，像翻开的日语手账', sw: ['#F8F2E7', '#B45309', '#7C2D12'], dark: false, need: function () { return masteredCount(S) >= 30; }, hint: '掌握 30 词解锁' },
+    { id: 'yozakura', name: '夜樱', desc: '深紫夜色配樱花粉，暗色系进阶皮肤', sw: ['#100816', '#F472B6', '#C084FC'], dark: true, need: function () { return Object.keys(S.learned).length >= 12; }, hint: '学完 12 课解锁' }
+  ];
+  var ACHIEVEMENTS = [
+    { id: 'first_lesson', name: '第一缸布', glyph: '染', desc: '学完第 1 课', test: function () { return Object.keys(S.learned).length >= 1; } },
+    { id: 'unit1', name: '首单元全染', glyph: '一', desc: '学完第 1—4 课', test: function () { return [1, 2, 3, 4].every(function (n) { return !!S.learned[n]; }); } },
+    { id: 'all24', name: '二十四课全染', glyph: '全', desc: '学完全部 24 课', test: function () { return Object.keys(S.learned).length >= LESSONS.length; } },
+    { id: 'streak3', name: '三日不断火', glyph: '火', desc: '连续学习 3 天', test: function () { return Math.max(+S.streakBest || 0, streakInfo().current) >= 3; } },
+    { id: 'streak7', name: '七日染缸稳', glyph: '七', desc: '连续学习 7 天', test: function () { return Math.max(+S.streakBest || 0, streakInfo().current) >= 7; } },
+    { id: 'quiz10', name: '初试身手', glyph: '测', desc: '累计完成 10 道测验题', test: function () { return (+S.quiz.taken || 0) >= 10; } },
+    { id: 'perfect', name: '满分落章', glyph: '满', desc: '任意一组测验拿到满分', test: function () { return (+S.stats.perfect || 0) >= 1; } },
+    { id: 'dict10', name: '听写小成', glyph: '听', desc: '听音写词 / 看中文写日文答对 10 题', test: function () { return (+S.stats.dictRight || 0) >= 10; } },
+    { id: 'words50', name: '染透半缸', glyph: '词', desc: '掌握 50 个单词', test: function () { return masteredCount(S) >= 50; } },
+    { id: 'grammar72', name: '语法全读过', glyph: '文', desc: '读完 72 个语法点', test: function () { return Object.keys(S.gRead).length >= TOTAL_GRAMMAR; } },
+    { id: 'mock_pass', name: '模拟及格', glyph: '合', desc: 'N5 模拟考试达到 60 分', test: function () { return (+S.mock.best || 0) >= 60; } },
+    { id: 'mock_excellent', name: '模拟优秀', glyph: '优', desc: 'N5 模拟考试达到 80 分', test: function () { return (+S.mock.best || 0) >= 80; } },
+    { id: 'record1', name: '开口跟读', glyph: '声', desc: '完成至少 1 次跟读录音', test: function () { return (+S.stats.recordings || 0) >= 1; } },
+    { id: 'lv5', name: '见习染匠', glyph: '匠', desc: '等级达到 Lv.5', test: function () { return levelInfo(gameSafe().xp).lv >= 5; } }
+  ];
   var XC_LABEL = {
     particles: '助词速查', verbs: '动词变形规则表', adj: '形容词变形表', polite: '敬体 · 简体对照表', question: '疑问词速查',
     greet: '常用寒暄语', counter: '数量词 · 助数词', time: '时间表达', demonstrative: '指示词体系'
@@ -94,8 +123,13 @@
       daily: { date: '', cards: 0, quizzes: 0, goalCards: 0, goalSource: 'none' },
       gRead: {}, gHeard: {}, streakBest: 0, milestones: {}, theme: 'day', lastVisit: 0,
       /* v2.1 新增：错题本 + 偏好；v2.2 新增：游戏化（经验 / 连击 / 音效） */
-      mistakes: [], prefs: { autoSpeak: true, sfx: true },
-      game: { xp: 0, comboBest: 0, dailyBonus: '' }
+      mistakes: [], prefs: { autoSpeak: true, sfx: true, ttsRate: 0.92, ttsRepeat: 1 },
+      game: { xp: 0, comboBest: 0, dailyBonus: '' },
+      /* v4.2 新增：弱项统计 / N5 模拟 / 成就 / 语音增强 */
+      weak: { words: {}, lessons: {} },
+      mock: { taken: 0, best: 0, last: 0, history: [] },
+      stats: { perfect: 0, dictRight: 0, mockBest: 0, recordings: 0 },
+      ach: {}
     };
   }
 
@@ -119,19 +153,35 @@
     if (!s.milestones || typeof s.milestones !== 'object') s.milestones = {};
     s.streakBest = num0(s.streakBest);
     s.lastVisit = num0(s.lastVisit);
-    s.theme = (raw && raw.theme === 'night') ? 'night' : 'day';
-    /* 错题本：只保留结构完整的条目，最多 100 条 */
+    s.theme = THEMES.some(function (t) { return t.id === (raw && raw.theme); }) ? raw.theme : 'day';
+    /* 错题本：只保留结构完整的条目，支持选择题与输入题，最多 100 条 */
     s.mistakes = Array.isArray(s.mistakes) ? s.mistakes.filter(function (m) {
-      return m && typeof m === 'object' && typeof m.ans === 'string' && Array.isArray(m.opts) && !!(m.q || m.speak);
+      return m && typeof m === 'object' && typeof m.ans === 'string' && (Array.isArray(m.opts) || m.input) && !!(m.q || m.speak || m.input);
     }).slice(0, 100).map(function (m) {
       return {
         k: String(m.k || ''), q: String(m.q || ''), sub: String(m.sub || ''), ans: String(m.ans),
-        opts: m.opts.map(String), speak: String(m.speak || ''), kind: String(m.kind || 'word'),
-        lesson: num0(m.lesson), ts: num0(m.ts)
+        opts: Array.isArray(m.opts) ? m.opts.map(String) : [], speak: String(m.speak || ''), kind: String(m.kind || 'word'),
+        lesson: num0(m.lesson), ts: num0(m.ts), input: !!m.input,
+        accept: Array.isArray(m.accept) ? m.accept.map(String).filter(Boolean) : null,
+        placeholder: String(m.placeholder || ''), srcId: String(m.srcId || '')
       };
     }) : [];
     var pr = (raw && raw.prefs && typeof raw.prefs === 'object') ? raw.prefs : {};
-    s.prefs = { autoSpeak: pr.autoSpeak !== false, sfx: pr.sfx !== false, reduceMotion: pr.reduceMotion === true };
+    var ttsRate = +pr.ttsRate; if (!isFinite(ttsRate)) ttsRate = 0.92;
+    ttsRate = Math.max(0.6, Math.min(1.4, ttsRate));
+    var ttsRepeat = +pr.ttsRepeat; if (ttsRepeat !== 1 && ttsRepeat !== 2 && ttsRepeat !== 3) ttsRepeat = 1;
+    s.prefs = { autoSpeak: pr.autoSpeak !== false, sfx: pr.sfx !== false, reduceMotion: pr.reduceMotion === true, ttsRate: ttsRate, ttsRepeat: ttsRepeat };
+    /* 弱项 / 模拟 / 统计 / 成就 */
+    var w = (raw && raw.weak && typeof raw.weak === 'object') ? raw.weak : {};
+    s.weak = { words: (w.words && typeof w.words === 'object') ? w.words : {}, lessons: (w.lessons && typeof w.lessons === 'object') ? w.lessons : {} };
+    var mk = (raw && raw.mock && typeof raw.mock === 'object') ? raw.mock : {};
+    s.mock = {
+      taken: num0(mk.taken), best: Math.max(0, Math.min(100, +mk.best || 0)), last: Math.max(0, Math.min(100, +mk.last || 0)),
+      history: Array.isArray(mk.history) ? mk.history.filter(function (x) { return x && typeof x === 'object'; }).slice(0, 10) : []
+    };
+    var st = (raw && raw.stats && typeof raw.stats === 'object') ? raw.stats : {};
+    s.stats = { perfect: num0(st.perfect), dictRight: num0(st.dictRight), mockBest: num0(st.mockBest), recordings: num0(st.recordings) };
+    s.ach = (raw && raw.ach && typeof raw.ach === 'object') ? raw.ach : {};
     /* 游戏化：老存档没有 game 字段时，按已有进度折算经验，避免老用户从 Lv.1 重来 */
     var rawG = (raw && raw.game && typeof raw.game === 'object') ? raw.game : null;
     if (rawG) {
@@ -165,9 +215,19 @@
 
   /* 主题：日染 / 夜染（data-theme 挂在 <html>，切换时短暂开启全站颜色过渡） */
   var _themeT = null;
+  function themeMeta(id) {
+    return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0];
+  }
+  function themeUnlocked(id) {
+    var t = themeMeta(id);
+    try { return !!t.need(); } catch (e) { return false; }
+  }
   function applyTheme(animate) {
     var root = document.documentElement;
-    root.setAttribute('data-theme', S.theme === 'night' ? 'night' : 'day');
+    var id = themeMeta(S.theme).id;
+    root.setAttribute('data-theme', id);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', themeMeta(id).dark ? '#05070F' : '#4F46E5');
     if (animate && !reduced()) {
       root.classList.add('theme-anim');
       clearTimeout(_themeT);
@@ -177,7 +237,7 @@
   function autoSpeakOn() { return !(S.prefs && S.prefs.autoSpeak === false); }
   function sfxOn() { return !(S.prefs && S.prefs.sfx === false); }
   function syncPrefs() {
-    var night = S.theme === 'night';
+    var night = themeMeta(S.theme).dark;
     $$('.switch[data-act="toggle-theme"]').forEach(function (b) { b.setAttribute('aria-checked', String(night)); });
     $$('.switch[data-act="toggle-autospeak"]').forEach(function (b) { b.setAttribute('aria-checked', String(autoSpeakOn())); });
     $$('.switch[data-act="toggle-sfx"]').forEach(function (b) { b.setAttribute('aria-checked', String(sfxOn())); });
@@ -193,6 +253,16 @@
       b.setAttribute('aria-pressed', String(on));
       var lb = b.querySelector('span');
       if (lb) lb.textContent = on ? '自动发音 开' : '自动发音 关';
+    });
+    $$('.segbtn[data-act="tts-rate"]').forEach(function (b) {
+      var on = Math.abs((+b.getAttribute('data-v')) - (+S.prefs.ttsRate || 0.92)) < 0.001;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    $$('.segbtn[data-act="tts-repeat"]').forEach(function (b) {
+      var on = (+b.getAttribute('data-v')) === (+S.prefs.ttsRepeat || 1);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
     });
   }
 
@@ -592,32 +662,69 @@
     if (SPK_T) { clearTimeout(SPK_T); SPK_T = null; }
     SPK_EL = null;
   }
-  function speak(text, btn) {
-    if (!text) return;
+  var SPK_GEN = 0, SPK_TIMER = null;
+  function stopSpeak() {
+    SPK_GEN++;
+    if (SPK_TIMER) { clearTimeout(SPK_TIMER); SPK_TIMER = null; }
+    clearSpk();
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function speakList(list, btn, opts) {
+    opts = opts || {};
+    var texts = (Array.isArray(list) ? list : [list]).map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean);
+    if (!texts.length) return;
     if (!('speechSynthesis' in window)) { toast('当前浏览器不支持语音朗读'); return; }
     try {
+      SPK_GEN++;
+      var gen = SPK_GEN;
+      if (SPK_TIMER) { clearTimeout(SPK_TIMER); SPK_TIMER = null; }
       window.speechSynthesis.cancel();
       clearSpk();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ja-JP';
-      u.rate = 0.92;
-      if (jaVoice) u.voice = jaVoice;
-      var done = function () { clearSpk(); };
-      u.onend = done;
-      u.onerror = done;
+      var times = opts.times || Math.max(1, Math.min(3, +(S.prefs && S.prefs.ttsRepeat) || 1));
+      var rate = Math.max(0.6, Math.min(1.4, +(S.prefs && S.prefs.ttsRate) || 0.92));
+      var i = 0, rep = 0, active = true;
       if (btn && btn.classList) {
         SPK_EL = btn;
         btn.classList.add('playing');
         var ex = btn.closest ? btn.closest('.ex') : null;
         if (ex) ex.classList.add('playing');
-        SPK_T = setTimeout(done, Math.min(14000, 1400 + String(text).length * 300));
       }
-      window.speechSynthesis.speak(u);
+      function finish() {
+        if (gen !== SPK_GEN) return;
+        active = false;
+        if (SPK_TIMER) { clearTimeout(SPK_TIMER); SPK_TIMER = null; }
+        clearSpk();
+        if (opts.done) { try { opts.done(); } catch (e) {} }
+      }
+      function next() {
+        if (gen !== SPK_GEN || !active) return;
+        if (i >= texts.length) { finish(); return; }
+        var text = texts[i];
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = rate;
+        if (jaVoice) u.voice = jaVoice;
+        var advanced = false;
+        function goNext() {
+          if (advanced || gen !== SPK_GEN) return;
+          advanced = true;
+          if (SPK_TIMER) { clearTimeout(SPK_TIMER); SPK_TIMER = null; }
+          rep++;
+          if (rep >= times) { rep = 0; i++; }
+          setTimeout(function () { if (gen === SPK_GEN && active) next(); }, opts.gap != null ? opts.gap : 200);
+        }
+        u.onend = goNext;
+        u.onerror = function () { finish(); };
+        SPK_TIMER = setTimeout(goNext, Math.min(18000, 1800 + text.length * 380));
+        window.speechSynthesis.speak(u);
+      }
+      next();
     } catch (e) {
       clearSpk();
       toast('朗读失败，请检查系统日语语音包');
     }
   }
+  function speak(text, btn, opts) { speakList([text], btn, opts); }
 
   /* =====================================================================
      6 · SRS
@@ -643,15 +750,17 @@
 
   /* ---------- 错题本：答错收进，重练/测验答对移出 ---------- */
   function mistakeKey(q) {
-    return (q.kind || '') + '|' + (q.q || ('~' + (q.speak || ''))) + '|' + q.ans;
+    return (q.kind || '') + '|' + (q.srcId || q.q || ('~' + (q.speak || ''))) + '|' + q.ans;
   }
   function addMistake(q) {
-    if (!q || typeof q.ans !== 'string' || !Array.isArray(q.opts)) return;
+    if (!q || typeof q.ans !== 'string' || (!Array.isArray(q.opts) && !q.input)) return;
     var key = mistakeKey(q);
     S.mistakes = (S.mistakes || []).filter(function (m) { return m && m.k !== key; });
     S.mistakes.unshift({
-      k: key, q: q.q || '', sub: q.sub || '', ans: q.ans, opts: q.opts.slice(0, 6),
-      speak: q.speak || '', kind: q.kind || 'word', lesson: q.lesson || 0, ts: Date.now()
+      k: key, q: q.q || '', sub: q.sub || '', ans: q.ans, opts: Array.isArray(q.opts) ? q.opts.slice(0, 6) : [],
+      speak: q.speak || '', kind: q.kind || 'word', lesson: q.lesson || 0, ts: Date.now(),
+      input: !!q.input, accept: Array.isArray(q.accept) ? q.accept.slice(0, 4) : null,
+      placeholder: q.placeholder || '', srcId: q.srcId || ''
     });
     if (S.mistakes.length > 100) S.mistakes.length = 100;
   }
@@ -660,6 +769,60 @@
     var before = (S.mistakes || []).length;
     S.mistakes = (S.mistakes || []).filter(function (m) { return m && m.k !== key; });
     return before !== (S.mistakes || []).length;
+  }
+  /* ---------- 弱项统计：按单词 / 课次累计错误 ---------- */
+  function recordWeak(q, ok) {
+    if (!q || q.kind !== 'word' || !q.srcId) return;
+    S.weak = S.weak || { words: {}, lessons: {} };
+    if (!S.weak.words || typeof S.weak.words !== 'object') S.weak.words = {};
+    if (!S.weak.lessons || typeof S.weak.lessons !== 'object') S.weak.lessons = {};
+    var r = S.weak.words[q.srcId];
+    if (!r || typeof r !== 'object') r = S.weak.words[q.srcId] = { wrong: 0, right: 0, last: 0 };
+    if (ok) r.right = (+r.right || 0) + 1; else r.wrong = (+r.wrong || 0) + 1;
+    r.last = Date.now();
+    if (q.lesson) {
+      var lr = S.weak.lessons[q.lesson];
+      if (!lr || typeof lr !== 'object') lr = S.weak.lessons[q.lesson] = { wrong: 0, right: 0 };
+      if (ok) lr.right = (+lr.right || 0) + 1; else lr.wrong = (+lr.wrong || 0) + 1;
+    }
+  }
+  function weakList() {
+    var map = (S.weak && S.weak.words) || {};
+    var out = [];
+    wordList().forEach(function (w) {
+      var r = map[w.id];
+      if (!r || !(+r.wrong > 0)) return;
+      var score = (+r.wrong || 0) * 3 - Math.min((+r.right || 0), (+r.wrong || 0) * 2) * 0.5;
+      out.push({ word: w, rec: r, score: score });
+    });
+    out.sort(function (a, b) { return b.score - a.score || (+b.rec.wrong || 0) - (+a.rec.wrong || 0); });
+    return out;
+  }
+  function weakLessons() {
+    var map = (S.weak && S.weak.lessons) || {};
+    var out = [];
+    Object.keys(map).forEach(function (k) {
+      var r = map[k];
+      if (r && (+r.wrong || 0) > 0) out.push({ n: +k, wrong: +r.wrong || 0, right: +r.right || 0 });
+    });
+    out.sort(function (a, b) { return b.wrong - a.wrong; });
+    return out;
+  }
+  /* ---------- 成立成就检查 ---------- */
+  function checkAchievements() {
+    var newly = [];
+    ACHIEVEMENTS.forEach(function (a) {
+      if (S.ach && S.ach[a.id]) return;
+      var ok = false;
+      try { ok = !!a.test(); } catch (e) { ok = false; }
+      if (ok) { S.ach = S.ach || {}; S.ach[a.id] = Date.now(); newly.push(a); }
+    });
+    if (newly.length) {
+      save();
+      toast('解锁成就：' + newly.map(function (a) { return a.name; }).join('、'));
+      if (newly.length <= 2) { sfx('seal'); }
+    }
+    return newly;
   }
 
   /* =====================================================================
@@ -685,7 +848,16 @@
     moon: '<path d="M16 12.1A6.6 6.6 0 0 1 7.9 4a6.8 6.8 0 1 0 8.1 8.1z"/>',
     sun: '<circle cx="10" cy="10" r="3.3"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M15.1 4.9 14 6M6 14l-1.1 1.1"/>',
     undo: '<path d="M4.4 8.2h7.2a4 4 0 0 1 0 8H7.2"/><path d="M7.2 4.8 4 8.2l3.2 3.4"/>',
-    flame: '<path d="M10.4 2.3c.3 2.8 3.5 4.1 3.5 8a3.9 3.9 0 0 1-7.8 0c0-1.9.9-3 1.7-3.9.2 1.2.7 1.9 1.4 2.2-.3-2.3.5-4.4 1.2-6.3z"/><path d="M10 16.5c1 0 1.8-.8 1.8-1.8 0-1.1-.9-1.7-1.5-2.7-.5 1-2 1.5-2 2.7 0 1 .8 1.8 1.7 1.8z" fill="currentColor" stroke="none" opacity=".55"/>'
+    flame: '<path d="M10.4 2.3c.3 2.8 3.5 4.1 3.5 8a3.9 3.9 0 0 1-7.8 0c0-1.9.9-3 1.7-3.9.2 1.2.7 1.9 1.4 2.2-.3-2.3.5-4.4 1.2-6.3z"/><path d="M10 16.5c1 0 1.8-.8 1.8-1.8 0-1.1-.9-1.7-1.5-2.7-.5 1-2 1.5-2 2.7 0 1 .8 1.8 1.7 1.8z" fill="currentColor" stroke="none" opacity=".55"/>',
+    route: '<circle cx="4.6" cy="15.6" r="2.2"/><circle cx="15.4" cy="4.4" r="2.2"/><path d="M6.4 14c2.2-1.4 1.4-4 3-5.6 1.2-1.2 3.2-.8 4.2-2"/>',
+    award: '<circle cx="10" cy="8.2" r="4.6"/><path d="M7.2 12.2 5.8 17.4l4.2-2.2 4.2 2.2-1.4-5.2"/><path d="M10 5.8l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/>',
+    pencil: '<path d="M13.8 3.6l2.6 2.6-8.6 8.6-3.4.8.8-3.4z"/><path d="M12.1 5.3l2.6 2.6"/>',
+    mic: '<rect x="7.6" y="3" width="4.8" height="9" rx="2.4"/><path d="M4.8 9.4a5.2 5.2 0 0 0 10.4 0M10 14.6v2.6M7.2 17.2h5.6"/>',
+    timer: '<circle cx="10" cy="11" r="6.4"/><path d="M10 7.6V11l2.2 1.4M8 2.8h4M16 5.6l1.4-1.4"/>',
+    lock: '<rect x="4.4" y="8.8" width="11.2" height="8" rx="2"/><path d="M6.8 8.8V6.4a3.2 3.2 0 0 1 6.4 0v2.4"/>',
+    download: '<path d="M10 3.2v9.2M6.4 9.2 10 12.8l3.6-3.6M4 15.8h12"/>',
+    palette: '<path d="M10 3.2a6.8 6.8 0 1 0 0 13.6c1.3 0 1.8-.8 1.8-1.6 0-1.5-1.2-1.6-1.2-2.7 0-.8.7-1.4 1.6-1.4h1.6a2.6 2.6 0 0 0 2.6-2.6c0-2.9-3-5.3-6.4-5.3z"/><circle cx="6.8" cy="9" r=".8" fill="currentColor" stroke="none"/><circle cx="8.8" cy="6.2" r=".8" fill="currentColor" stroke="none"/><circle cx="12.2" cy="6.4" r=".8" fill="currentColor" stroke="none"/>',
+    play: '<path d="M6.4 4.2v11.6L16 10z"/>'
   };
   function icon(name, cls) {
     return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 20 20" width="20" height="20" fill="none" ' +
@@ -1224,6 +1396,12 @@
         }
         return { nav: 'quiz', title: '测验', pre: null };
       case 'extras': return { nav: 'extras', title: '附录表', pre: null };
+      case 'roadmap': return { nav: 'roadmap', title: '学习路线图', pre: null };
+      case 'rewards': return { nav: 'rewards', title: '成就与主题', pre: null };
+      case 'mock':
+        if (cur.arg === 'session') return { nav: 'quiz', title: 'N5 模拟考试', pre: { label: '测验', href: '#/quiz' } };
+        if (cur.arg === 'result') return { nav: 'quiz', title: 'N5 模拟成绩', pre: { label: '测验', href: '#/quiz' } };
+        return { nav: 'quiz', title: 'N5 模拟考试', pre: { label: '测验', href: '#/quiz' } };
       case 'data': return { nav: 'data', title: '导入导出', pre: null };
       default: return { nav: 'home', title: '概览', pre: null };
     }
@@ -1401,7 +1579,7 @@
     QUIZ = null;
   }
 
-  var ROUTES = { home: 1, kana: 1, lessons: 1, lesson: 1, words: 1, grammar: 1, quiz: 1, extras: 1, data: 1 };
+  var ROUTES = { home: 1, kana: 1, lessons: 1, lesson: 1, roadmap: 1, words: 1, grammar: 1, quiz: 1, rewards: 1, mock: 1, extras: 1, data: 1 };
   function router() {
     NEXT_SWAP = null;
     var raw = String(location.hash || '').replace(/^#\/?/, '');
@@ -1411,6 +1589,7 @@
     if (!ROUTES[name]) { name = 'home'; arg = ''; }
     if (name === 'words' && arg !== 'review') arg = '';
     if (name === 'quiz' && arg !== 'session') arg = '';
+    if (name === 'mock' && arg !== 'session' && arg !== 'result') arg = '';
     if (name === 'lessons') arg = /^[1-6]$/.test(arg) ? arg : '';
     if (name === 'extras') arg = (window.EXTRAS || []).some(function (s) { return s.id === arg; }) ? arg : '';
 
@@ -1420,10 +1599,15 @@
       arg = ln;
     }
     if (name === 'quiz' && arg === 'session' && !QUIZ) { go('#/quiz'); return; }
+    if (name === 'mock' && arg === 'session' && (!MOCK || MOCK.done)) { go('#/quiz'); return; }
+    if (name === 'mock' && arg === 'result' && (!MOCK || !MOCK.done)) { go('#/quiz'); return; }
     if (name === 'words' && arg === 'review' && !REVIEW) { go('#/words'); return; }
 
     if (REVIEW && !(name === 'words' && arg === 'review')) teardownReview();
     if (QUIZ && !(name === 'quiz' && arg === 'session')) teardownQuiz();
+    if (MOCK && name !== 'mock') teardownMock();
+    if (name === 'mock' && arg !== 'session' && MOCK && !MOCK.done) teardownMock();
+    if (name !== 'lesson') teardownRec();
     if (DRAWER_OPEN) closeDrawer(true);
     if (DIALOG) closeDialog(true);
 
@@ -1439,6 +1623,9 @@
       case 'words': if (arg === 'review') renderReview(); else renderWords(); break;
       case 'grammar': renderGrammar(); break;
       case 'quiz': if (arg === 'session') renderQuizSession(); else renderQuizEntry(); break;
+      case 'roadmap': renderRoadmap(); break;
+      case 'rewards': renderRewards(); break;
+      case 'mock': if (arg === 'session') renderMockSession(); else renderMockResult(); break;
       case 'extras': renderExtras(arg); break;
       case 'data': renderData(); break;
     }
@@ -1936,7 +2123,139 @@
           '</div>';
       }).join('') + '</div>';
   }
+  /* ---------- 跟读录音自评 ---------- */
+  var REC = null;
+  function recBlockHTML(l, n) {
+    var exOpts = [];
+    l.grammar.forEach(function (gm, gi) {
+      gm.ex.forEach(function (e, ei) {
+        if (e[0]) exOpts.push({ v: 'ex:' + gi + ':' + ei, t: e[0], label: '例句 ' + pad2(gi + 1) + ' · ' + e[0] });
+      });
+    });
+    var opts = exOpts.map(function (o) { return '<option value="' + h(o.v) + '" data-text="' + h(o.t) + '">' + h(o.label) + '</option>'; });
+    l.words.forEach(function (w, wi) {
+      opts.push('<option value="w:' + wi + '" data-text="' + h(w.k || w.w) + '">单词 · ' + h(w.w) + '（' + h(w.k || '') + '）</option>');
+    });
+    return '<section class="blk rec-blk" id="recBox">' +
+      '<h2 class="h2">跟读录音 · 自我对照</h2>' +
+      '<p class="hint">选一句例句或单词，先听示范，再跟读录音回放，自己对比语音语调。录音只保存在当前页面，不会上传。</p>' +
+      '<div class="rec-row">' +
+        '<select id="recPick" class="rec-pick" aria-label="选择跟读内容">' + opts.join('') + '</select>' +
+      '</div>' +
+      '<div class="rec-acts">' +
+        '<button type="button" class="btn ghost" data-act="rec-demo" data-n="' + n + '">' + icon('speaker') + '听示范</button>' +
+        '<button type="button" class="btn primary" data-act="rec-toggle" data-n="' + n + '">' + icon('mic') + '开始录音</button>' +
+        '<button type="button" class="btn ghost" data-act="rec-play"' + ' disabled>' + icon('play') + '回放我的录音</button>' +
+      '</div>' +
+      '<div class="rec-status" id="recStatus" role="status">准备就绪：先听示范，再点「开始录音」跟读。</div>' +
+      '<audio id="recAudio" class="rec-audio" controls hidden></audio>' +
+      (location.protocol === 'file:' ? '<p class="rec-warn">当前以 file:// 打开，浏览器可能禁止麦克风。请双击目录里的 start.bat，用 http://localhost:8765/ 打开后再录音。</p>' : '') +
+      '</section>';
+  }
+  function recSetStatus(text, cls) {
+    var el = document.getElementById('recStatus');
+    if (el) { el.textContent = text; el.className = 'rec-status' + (cls ? ' ' + cls : ''); }
+  }
+  function recSyncBtns() {
+    var box = document.getElementById('recBox');
+    if (!box) return;
+    var tg = box.querySelector('[data-act="rec-toggle"]');
+    var pl = box.querySelector('[data-act="rec-play"]');
+    var pick = document.getElementById('recPick');
+    var rec = REC && REC.recorder;
+    var recording = !!(REC && REC.active && rec && rec.state === 'recording');
+    if (tg) {
+      tg.classList.toggle('rec-on', recording);
+      tg.innerHTML = icon('mic') + (recording ? '停止录音' : '开始录音');
+    }
+    if (pl) {
+      var has = !!(REC && REC.url);
+      pl.disabled = !has;
+      pl.classList.toggle('ready', has);
+    }
+    if (pick) pick.disabled = recording;
+    var dp = box.querySelector('[data-act="rec-demo"]');
+    if (dp) dp.disabled = recording;
+  }
+  function teardownRec() {
+    if (!REC) return;
+    try { if (REC.timer) clearTimeout(REC.timer); } catch (e) {}
+    try { if (REC.recorder && REC.recorder.state !== 'inactive') { REC.recorder.onstop = null; REC.recorder.stop(); } } catch (e) {}
+    try { if (REC.stream) REC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    try { if (REC.url) URL.revokeObjectURL(REC.url); } catch (e) {}
+    REC = null;
+  }
+  function recStart() {
+    if (REC && REC.active) { recStop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      recSetStatus('当前浏览器或访问方式不支持录音，请用 start.bat 通过 http://localhost:8765/ 在 Edge / Chrome 中打开。', 'bad');
+      toast('当前环境不支持麦克风录音');
+      return;
+    }
+    recSetStatus('正在请求麦克风权限…', '');
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      try {
+        if (REC && REC.url) { try { URL.revokeObjectURL(REC.url); } catch (e) {} }
+        var chunks = [];
+        var rec = new MediaRecorder(stream);
+        REC = { stream: stream, recorder: rec, chunks: chunks, blob: null, url: null, active: true, timer: null };
+        rec.ondataavailable = function (e) { if (e && e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          var type = (rec.mimeType || 'audio/webm');
+          var blob = new Blob(chunks, { type: type });
+          if (REC && REC.recorder === rec) {
+            REC.active = false;
+            if (REC.timer) { clearTimeout(REC.timer); REC.timer = null; }
+            if (blob.size > 0) {
+              REC.blob = blob;
+              REC.url = URL.createObjectURL(blob);
+              var au = document.getElementById('recAudio');
+              if (au) { au.src = REC.url; au.hidden = false; }
+              S.stats.recordings = (+S.stats.recordings || 0) + 1;
+              save(); checkAchievements();
+              recSetStatus('录音完成（' + Math.max(1, Math.round(blob.size / 1024)) + ' KB）。点「回放我的录音」或下方播放器对照示范。', 'ok');
+            } else {
+              recSetStatus('没录到声音，请检查麦克风后重试。', 'bad');
+            }
+            recSyncBtns();
+          }
+        };
+        rec.start();
+        recSetStatus('正在录音… 对着麦克风跟读，读完点「停止录音」。最长 30 秒自动停止。', 'rec');
+        recSyncBtns();
+        REC.timer = setTimeout(function () { if (REC && REC.active) recStop(); }, 30000);
+      } catch (e) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) {}
+        recSetStatus('录音启动失败：' + (e && e.message ? e.message : '未知错误'), 'bad');
+      }
+    }).catch(function (err) {
+      var msg = err && err.name === 'NotAllowedError' ? '麦克风权限被拒绝，请在浏览器地址栏允许麦克风后重试。'
+        : (err && err.name === 'NotFoundError' ? '没有检测到麦克风设备。' : '无法打开麦克风：' + (err && err.message ? err.message : '未知错误'));
+      recSetStatus(msg, 'bad');
+      toast('无法录音：' + msg);
+    });
+  }
+  function recStop() {
+    if (!REC || !REC.active) return;
+    try { if (REC.recorder && REC.recorder.state !== 'inactive') REC.recorder.stop(); } catch (e) {}
+  }
+  function recDemo() {
+    var pick = document.getElementById('recPick');
+    if (!pick) return;
+    var opt = pick.options[pick.selectedIndex];
+    var text = opt ? (opt.getAttribute('data-text') || opt.textContent) : '';
+    if (text) speak(text);
+  }
+  function recPlay() {
+    if (!REC || !REC.url) { toast('还没有录音，先点「开始录音」'); return; }
+    var au = document.getElementById('recAudio');
+    if (!au) return;
+    try { au.currentTime = 0; au.play(); recSetStatus('正在回放你的录音…', 'rec'); } catch (e) {}
+  }
+
   function renderLesson(n) {
+    teardownRec();
     rollDay();
     var l = LESSON_MAP[n];
     if (!l) { go('#/lessons'); return; }
@@ -1961,6 +2280,7 @@
             : '<button type="button" class="btn primary" data-act="mark-learned" data-n="' + n + '">标记为已学</button>') +
           '<button type="button" class="btn ghost" data-act="quiz-start" data-type="lesson" data-n="' + n + '">本课单词测试</button>' +
           '<button type="button" class="btn ghost" data-act="say-grammar" data-n="' + n + '">朗读本课语法</button>' +
+          '<button type="button" class="btn ghost" data-act="say-lesson-ex" data-n="' + n + '">' + icon('speaker') + '连读本课例句</button>' +
         '</div>' +
         (isDone ? seal('了', 'seal-lg seal--head seal--drop') : '') +
       '</section>' +
@@ -1984,6 +2304,7 @@
         '<h2 class="h2">单词表 · ' + l.words.length + '</h2>' +
         wordTableHTML(l, n) +
       '</section>' +
+      recBlockHTML(l, n) +
       '<section class="blk">' +
         '<h2 class="h2">原文录入（自用）</h2>' +
         '<div class="notebox">' +
@@ -2434,6 +2755,20 @@
   }
 
   /* ---------- 9.7 测验 ---------- */
+  function answerNormalize(v) {
+    var s = String(v == null ? '' : v).trim();
+    try { s = s.normalize('NFKC'); } catch (e) {}
+    return s.replace(/\s+/g, '').replace(/[・·.,，。!！?？、]/g, '');
+  }
+  function answerMatches(q, v) {
+    var n = answerNormalize(v);
+    if (!n) return false;
+    var list = Array.isArray(q.accept) && q.accept.length ? q.accept : [q.ans];
+    for (var i = 0; i < list.length; i++) {
+      if (answerNormalize(list[i]) === n) return true;
+    }
+    return false;
+  }
   function buildQuiz(type, lessonN, diff) {
     var qs = [];
     var K = allKana();
@@ -2441,12 +2776,60 @@
     if (type === 'mistakes') {
       var ms = (S.mistakes || []).slice();
       pick(ms, Math.min(10, ms.length)).forEach(function (m) {
+        if (m.input) {
+          qs.push({
+            q: m.q || '', sub: m.sub || '写出日文答案', ans: m.ans,
+            accept: (m.accept && m.accept.length) ? m.accept.slice() : [m.ans],
+            input: true, placeholder: m.placeholder || '输入假名或汉字…', opts: [],
+            speak: m.speak || '', kind: m.kind || 'word', lesson: m.lesson || 0, srcId: m.srcId || ''
+          });
+          return;
+        }
         var opts = (m.opts || []).slice();
         if (opts.indexOf(m.ans) < 0) opts.push(m.ans);
         qs.push({
           q: m.q || '', sub: m.sub || (m.kind === 'kana' && !m.q ? '听发音，选出正确的假名' : ''),
           ans: m.ans, opts: shuffle(opts), speak: m.speak || '',
-          kind: m.kind || 'word', lesson: m.lesson || 0
+          kind: m.kind || 'word', lesson: m.lesson || 0, srcId: m.srcId || ''
+        });
+      });
+      return qs;
+    }
+    if (type === 'weak') {
+      var allW = wordList().filter(function (x) { return x.m; });
+      var wl = weakList();
+      if (!wl.length) return qs;
+      var chosen = wl.slice(0, 10).map(function (x) { return x.word; });
+      if (chosen.length < 10) {
+        var have = {}; chosen.forEach(function (x) { have[x.id] = 1; });
+        var wLessons = weakLessons();
+        var extraPool = [];
+        wLessons.forEach(function (wlr) {
+          allW.forEach(function (x) { if (x.lesson === wlr.n && !have[x.id]) extraPool.push(x); });
+        });
+        if (extraPool.length < 10 - chosen.length) extraPool = extraPool.concat(allW);
+        shuffle(extraPool).forEach(function (x) {
+          if (chosen.length >= 10 || have[x.id]) return;
+          have[x.id] = 1; chosen.push(x);
+        });
+      }
+      chosen.slice(0, 10).forEach(function (x, qi) {
+        var mode = qi % 2 ? 'mean' : 'word';
+        var sameDiff = allW.filter(function (y) { return y.id !== x.id && wordDiffOf(y) === wordDiffOf(x); });
+        var pool = shuffle(sameDiff.length >= 3 ? sameDiff : allW.filter(function (y) { return y.id !== x.id; }));
+        var field = mode === 'word' ? 'm' : 'w';
+        var ans = mode === 'word' ? x.m : x.w;
+        var cands = [];
+        for (var i = 0; i < pool.length && cands.length < 3; i++) {
+          var v = pool[i][field];
+          if (v !== ans && cands.indexOf(v) < 0) cands.push(v);
+        }
+        qs.push({
+          q: mode === 'word' ? x.w : x.m,
+          sub: '弱项专练 · ' + (mode === 'word' ? '选出正确的中文意思' : '选出正确的日文'),
+          ans: ans, opts: shuffle([ans].concat(cands)),
+          speak: mode === 'word' ? (x.k || x.w) : '',
+          srcId: x.id, lesson: x.lesson, kind: 'word', diff: x.diff
         });
       });
       return qs;
@@ -2498,6 +2881,23 @@
           srcId: x.id, lesson: x.lesson, kind: 'word', diff: x.diff || wd
         });
       });
+    } else if (type === 'dictation' || type === 'spell') {
+      var allSpell = wordList().filter(function (x) { return x.m; });
+      var spellSrc = allSpell.filter(function (x) { return wordDiffOf(x) === wd; });
+      if (spellSrc.length < 3) spellSrc = allSpell;
+      pick(spellSrc, Math.min(10, spellSrc.length)).forEach(function (x) {
+        var acc = [];
+        [x.w, x.k].forEach(function (a) { if (a && acc.indexOf(a) < 0) acc.push(a); });
+        qs.push({
+          q: type === 'spell' ? x.m : '',
+          sub: type === 'dictation'
+            ? '听发音，写出日文单词（假名或汉字都算对） · ' + WORD_DIFF_NAME[wd] + '难度'
+            : '看中文，写出日文单词（假名或汉字都算对） · ' + WORD_DIFF_NAME[wd] + '难度',
+          ans: x.w, accept: acc, input: true, placeholder: '输入假名或汉字…', opts: [],
+          speak: type === 'dictation' ? (x.k || x.w) : '',
+          srcId: x.id, lesson: x.lesson, kind: 'word', diff: x.diff || wd
+        });
+      });
     } else if (type === 'sentence') {
       var exs = [];
       LESSONS.forEach(function (l2) {
@@ -2518,7 +2918,7 @@
   }
   function startQuiz(type, lessonN, diff) {
     var wd = (diff === 'easy' || diff === 'medium' || diff === 'hard') ? diff : quizDiff;
-    if (type === 'word' || type === 'mean') quizDiff = wd;
+    if (type === 'word' || type === 'mean' || type === 'dictation' || type === 'spell' || type === 'weak') quizDiff = wd;
     var qs = [];
     try { qs = buildQuiz(type, lessonN, wd); } catch (e) { qs = []; }
     if (!qs.length) { toast(type === 'mistakes' ? '错题本已经清空了，去测一组新的吧' : '题目不足，换个类型试试'); return; }
@@ -2543,7 +2943,23 @@
             '<b>' + d.name + '</b><i>' + dc[d.id] + ' 词</i><small>' + h(d.desc) + '</small></button>';
         }).join('') +
       '</div>' +
-      '<p class="diff-note">按假名长度、是否含汉字和课次进度自动归类；难度只影响「单词日→中」「单词中→日」的抽题范围。</p>' +
+      '<p class="diff-note">按假名长度、是否含汉字和课次进度自动归类；难度影响「单词日→中」「单词中→日」「听音写词」「看中文写日文」「弱项专练」的抽题范围。</p>' +
+      '</div>';
+    var wl = weakList();
+    var wTop = wl.slice(0, 3).map(function (x) { return x.word.w; }).join('、');
+    var weakHTML = '<div class="weak-card' + (wl.length ? '' : ' off') + '">' +
+      '<span class="mb-ico" aria-hidden="true">' + icon('flame') + '</span>' +
+      '<div class="mb-t"><b>弱项专练 <span class="mono">' + wl.length + '</span></b>' +
+        '<p>' + (wl.length ? '错得最多的词优先出题：' + h(wTop) + (wl.length > 3 ? ' 等' : '') + '。答对会把弱项权重慢慢降下来。' : '还没有弱项数据。做单词测验答错的词会自动记为弱项，这里会生成专属练习卷。') + '</p></div>' +
+      '<button type="button" class="btn ' + (wl.length ? 'primary' : 'ghost') + '" data-act="quiz-start" data-type="weak"' + (wl.length ? '' : ' disabled') + '>' +
+        '开始专练' + (wl.length ? ' · ' + Math.min(10, wl.length) + ' 题' : '') + '</button>' +
+      '</div>';
+    var mockBest = +S.mock.best || 0, mockTaken = +S.mock.taken || 0;
+    var mockHTML = '<div class="mock-card">' +
+      '<span class="mock-ico" aria-hidden="true">' + icon('timer') + '</span>' +
+      '<div class="mock-t"><b>N5 模拟考试</b><p>30 题 · 25 分钟倒计时 · 文字語彙 15 题 + 文法読解 15 题。交卷后给分项得分、错题解析与历史最佳。</p>' +
+        '<div class="mock-meta">' + (mockTaken ? '已考 <b class="mono">' + mockTaken + '</b> 次 · 最佳 <b class="mono">' + mockBest + '</b> 分' : '还没有考过 · 满分 100 分，60 分及格') + '</div></div>' +
+      '<button type="button" class="btn primary mock-go" data-act="mock-start">' + icon('play') + (mockTaken ? '再考一次' : '开始考试') + '</button>' +
       '</div>';
     var lessonHTML = '<div class="quiz-block lesson-quiz-block">' +
       '<div class="quiz-block-h"><b>每课单词测试</b><span>' + LESSONS.length + ' 课 · 每课 ' + (LESSONS[0] ? LESSONS[0].words.length : 10) + ' 词 · 日→中 / 中→日混合</span></div>' +
@@ -2563,12 +2979,13 @@
       '<div class="qcards">' +
         QUIZ_MODES.map(function (m, mi) {
           var isWord = m.type === 'word' || m.type === 'mean';
-          var hint = isWord ? ('10 题 · ' + WORD_DIFF_NAME[quizDiff] + ' · ' + dc[quizDiff] + ' 词') : '10 题 · 约 3 分钟';
+          var hint = isWord ? ('10 题 · ' + WORD_DIFF_NAME[quizDiff] + ' · ' + dc[quizDiff] + ' 词') : (m.type === 'dictation' || m.type === 'spell') ? ('10 题 · ' + WORD_DIFF_NAME[quizDiff] + ' · ' + dc[quizDiff] + ' 词') : '10 题 · 约 3 分钟';
           return '<button type="button" class="qcard-btn" style="--i:' + mi + '" data-act="quiz-start" data-type="' + m.type + '">' +
             icon(m.icon) + '<b>' + h(m.name) + '</b><i>' + h(hint) + '</i><span>' + h(m.desc) + '</span></button>';
         }).join('') +
       '</div>' +
       lessonHTML +
+      weakHTML +
       '<div class="mistake-bar' + (mc ? '' : ' off') + '">' +
         '<span class="mb-ico" aria-hidden="true">' + icon('undo') + '</span>' +
         '<div class="mb-t"><b>错题本 <span class="mono">' + mc + '</span></b>' +
@@ -2576,6 +2993,7 @@
         '<button type="button" class="btn ' + (mc ? 'primary' : 'ghost') + '" data-act="quiz-start" data-type="mistakes"' + (mc ? '' : ' disabled') + '>' +
           '重练错题' + (mc ? ' · ' + Math.min(10, mc) + ' 题' : '') + '</button>' +
       '</div>' +
+      mockHTML +
       '<p class="quizstat">累计已做 ' + taken + ' 题' + (taken ? ' · 正确率 ' + rate + '%' : '') + '</p>' +
       '</div>');
   }
@@ -2588,7 +3006,7 @@
     var total = QUIZ.qs.length;
     var picked = QUIZ.picked;
     var answered = picked !== null;
-    var correct = answered && picked === q.ans;
+    var correct = answered && answerMatches(q, picked);
 
     var bars = '';
     for (var i = 0; i < total; i++) {
@@ -2605,28 +3023,43 @@
       stem = '<div class="qz-stem qz-sound">' +
         '<button type="button" class="qz-play" data-act="speak" data-text="' + h(q.speak) + '" aria-label="播放发音">' + SPK_SVG + '</button>' +
         '<span>点击喇叭听发音</span></div>';
+    } else if (q.input && QUIZ.type === 'dictation') {
+      stem = '<div class="qz-stem qz-sound qz-listen">' +
+        '<button type="button" class="qz-play" data-act="speak" data-text="' + h(q.speak) + '" aria-label="播放发音">' + SPK_SVG + '</button>' +
+        '<span>点击喇叭听发音，写出日文单词</span></div>';
     } else {
       stem = '<div class="qz-stem">' + h(q.q) +
-        (q.speak ? '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button>' : '') +
+        (!q.input && q.speak ? '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button>' : '') +
         '</div>';
     }
 
-    var opts = q.opts.map(function (o, oi) {
-      var cls = '';
-      if (answered) {
-        if (o === q.ans) cls = ' right';
-        else if (o === picked) cls = ' wrong';
-        else cls = ' dim';
-      }
-      return '<button type="button" class="opt' + cls + '" style="--i:' + oi + '" data-act="quiz-opt" data-v="' + h(o) + '"' + (answered ? ' disabled' : '') + '>' +
-        '<span class="opt-k">' + 'ABCD'[oi] + '</span>' +
-        '<span class="opt-v">' + h(o) + '</span>' +
-        (answered && o === q.ans
-          ? '<span class="opt-ok" aria-hidden="true">' + CHECK_SVG + '</span>' +
-            (correct ? seal('了', 'seal-sm seal--drop') : '')
-          : '') +
-        '</button>';
-    }).join('');
+    var opts;
+    if (q.input) {
+      var val = answered ? String(picked) : '';
+      opts = '<div class="qz-input-wrap">' +
+        '<input id="qzInput" class="qz-input' + (answered ? (correct ? ' ok' : ' bad') : '') + '" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+          'placeholder="' + h(q.placeholder || '输入假名或汉字…') + '" value="' + h(val) + '"' + (answered ? ' disabled' : '') + ' aria-label="输入答案">' +
+        '<button type="button" class="btn primary qz-submit" data-act="quiz-input-submit"' + (answered ? ' disabled' : '') + '>' + (answered ? (correct ? '正确' : '已提交') : '提交答案') + '</button>' +
+        (answered ? '<div class="qz-input-ans">正确答案：<b>' + h(q.ans) + (q.accept && q.accept.length > 1 ? ' / ' + h(q.accept.join(' / ')) : '') + '</b></div>' : '<div class="qz-input-tip">假名或汉字都算对 · 按 Enter 提交</div>') +
+        '</div>';
+    } else {
+      opts = '<div class="qz-opts">' + q.opts.map(function (o, oi) {
+        var cls = '';
+        if (answered) {
+          if (o === q.ans) cls = ' right';
+          else if (o === picked) cls = ' wrong';
+          else cls = ' dim';
+        }
+        return '<button type="button" class="opt' + cls + '" style="--i:' + oi + '" data-act="quiz-opt" data-v="' + h(o) + '"' + (answered ? ' disabled' : '') + '>' +
+          '<span class="opt-k">' + 'ABCD'[oi] + '</span>' +
+          '<span class="opt-v">' + h(o) + '</span>' +
+          (answered && o === q.ans
+            ? '<span class="opt-ok" aria-hidden="true">' + CHECK_SVG + '</span>' +
+              (correct ? seal('了', 'seal-sm seal--drop') : '')
+            : '') +
+          '</button>';
+      }).join('') + '</div>';
+    }
 
     var combo = QUIZ.combo || 0;
     var comboHTML = '';
@@ -2645,10 +3078,10 @@
         '<span class="qz-top-r"><span class="mono">答对 ' + QUIZ.right + '</span>' + comboHTML + '</span></div>' +
         (q.sub ? '<p class="qz-sub">' + h(q.sub) + '</p>' : '') +
         stem +
-        '<div class="qz-opts">' + opts + '</div>' +
+        opts +
         '<div class="qz-foot">' +
           '<span class="fb' + (answered ? (correct ? ' ok' : ' bad') : '') + '">' +
-            (!answered ? '选择一个答案' : (correct ? '正确' : '正确答案：' + h(q.ans))) + '</span>' +
+            (!answered ? (q.input ? '写出日文答案后提交' : '选择一个答案') : (correct ? '正确' : '正确答案：' + h(q.ans))) + '</span>' +
           (answered
             ? '<button type="button" class="btn primary" data-act="quiz-next">' + (QUIZ.idx + 1 >= total ? '查看结果' : '下一题') + '</button>'
             : '') +
@@ -2662,9 +3095,10 @@
     var q = QUIZ.qs[QUIZ.idx];
     if (!q) return;
     QUIZ.picked = v;
-    var ok = v === q.ans;
+    var ok = answerMatches(q, v);
     QUIZ.results[QUIZ.idx] = ok;
     if (ok) QUIZ.right++; else QUIZ.wrong++;
+    recordWeak(q, ok);
     /* 连击：答对递增，答错清零；最高连击写入存档 */
     var prevCombo = QUIZ.combo || 0;
     QUIZ.prevCombo = prevCombo;
@@ -2674,6 +3108,7 @@
     } else QUIZ.combo = 0;
     var outBook = false;
     if (ok) outBook = removeMistake(q); else addMistake(q);
+    if (ok && q.input && (QUIZ.type === 'dictation' || QUIZ.type === 'spell')) S.stats.dictRight = (+S.stats.dictRight || 0) + 1;
     S.quiz.taken = (+S.quiz.taken || 0) + 1;
     if (ok) S.quiz.right = (+S.quiz.right || 0) + 1;
     if (q.kind === 'kana') {
@@ -2696,19 +3131,23 @@
       QUIZ.xpEarned = (QUIZ.xpEarned || 0) + 10 + bonus;
       grantXP(10 + bonus, bonus ? ('连击 ×' + QUIZ.combo + ' · 加成 +' + bonus) : '答对一题', { x: popX, y: popY });
       sfx(QUIZ.combo >= 2 ? 'combo' : 'good', QUIZ.combo);
-      var re = document.querySelector('.opt.right');
+      var re = q.input ? document.querySelector('.qz-input.ok') : document.querySelector('.opt.right');
       fxFlash('ok');
-      if (re) {
+      if (re && !q.input) {
         fxImpact(re, QUIZ.combo >= 2 ? 'gold' : 'ok');
         fxBurstEl(re, QUIZ.combo >= 3 ? 36 : 24, { speed: 9.5, lift: 2.6, gravity: 0.24 });
+      } else if (re) {
+        fxImpact(re, QUIZ.combo >= 2 ? 'gold' : 'ok');
+        fxBurstEl(re, 18, { speed: 7, lift: 2, gravity: 0.24 });
       }
       punchEl(cardEl);
     } else {
       sfx('bad');
       fxFlash('bad');
-      var we = document.querySelector('.opt.wrong');
+      var we = q.input ? document.querySelector('.qz-input.bad') : document.querySelector('.opt.wrong');
       if (we) fxBurstEl(we, 8, { colors: ['#FB7185', '#F43F5E', '#F59E0B'], speed: 5 });
     }
+    checkAchievements();
     live(ok ? ('正确，答案是 ' + q.ans + (outBook ? '，已移出错题本' : '')) : ('错误，正确答案是 ' + q.ans + '，已收进错题本'));
   }
   function quizNext() {
@@ -2719,10 +3158,12 @@
       save();
       var totalQ = QUIZ.qs.length;
       var perfectQ = QUIZ.right === totalQ && totalQ >= 5;
+      if (perfectQ) S.stats.perfect = (+S.stats.perfect || 0) + 1;
       QUIZ.xpEarned = (QUIZ.xpEarned || 0) + (perfectQ ? 50 : 20);
       grantXP(perfectQ ? 50 : 20, perfectQ ? '满分通关' : '完成一组');
       sfx(perfectQ ? 'seal' : 'finish');
       if (perfectQ) fxRain(90);
+      checkAchievements();
       renderQuizSession();
       paintChrome();
       return;
@@ -2753,7 +3194,7 @@
         wrongItems.map(function (it, wi) {
           var q = it.q;
           var link = wrongLink(q);
-          var stem = q.q || ('听音 ' + (q.speak || ''));
+          var stem = q.q || (q.speak ? ('听音 · ' + q.speak) : (q.input ? '听写题' : ''));
           return '<div class="wl" style="--i:' + wi + '">' +
             '<span class="wl-t"><span class="wl-q">' + h(stem) + '</span>' +
             '<span class="wl-a">正确答案：' + h(q.ans) + '</span></span>' +
@@ -2787,6 +3228,356 @@
       sfx('finish');
       fxRain(70);
     }
+  }
+
+  /* ---------- 9.7b N5 模拟考试 ---------- */
+  var MOCK = null, MOCK_TICK = null;
+  var MOCK_MINUTES = 25;
+  function buildMockPaper() {
+    var out = [];
+    var allW = wordList().filter(function (x) { return x.m && x.w; });
+    var kj = allW.filter(function (x) { return /[\u4e00-\u9fff]/.test(x.w) && x.k; });
+    /* 文字・語彙：8 题读音 + 7 题词义 */
+    pick(kj, 8).forEach(function (x) {
+      var poolK = shuffle(kj.filter(function (y) { return y.k !== x.k; }));
+      var cands = [];
+      poolK.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.k) < 0) cands.push(y.k); });
+      var u = new Date().getTime();
+      out.push({ sec: 'moji', q: x.w, sub: '文字・語彙 · 选出正确的读音', ans: x.k, opts: shuffle([x.k].concat(cands)), speak: x.k, kind: 'word', lesson: x.lesson, srcId: x.id });
+    });
+    pick(allW, 7).forEach(function (x) {
+      var poolM = shuffle(allW.filter(function (y) { return y.id !== x.id; }));
+      var cands = [];
+      poolM.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.m) < 0) cands.push(y.m); });
+      out.push({ sec: 'moji', q: x.w, sub: '文字・語彙 · 选出正确的中文意思', ans: x.m, opts: shuffle([x.m].concat(cands)), speak: x.k || x.w, kind: 'word', lesson: x.lesson, srcId: x.id });
+    });
+    /* 文法・読解：8 题语法例句理解 + 7 题短句读解 */
+    var exs = [];
+    LESSONS.forEach(function (l) {
+      l.grammar.forEach(function (g) {
+        g.ex.forEach(function (e) { if (e[1]) exs.push({ jp: e[0], zh: e[1], lesson: l.n }); });
+      });
+    });
+    var chosen = pick(exs, 15);
+    chosen.forEach(function (e, i) {
+      var pool = shuffle(exs.filter(function (y) { return y.zh !== e.zh; }));
+      var cands = [];
+      pool.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.zh) < 0) cands.push(y.zh); });
+      out.push({
+        sec: 'bunpo', q: e.jp, sub: '文法・読解 · ' + (i < 8 ? '选出与划线语法相符的中文意思' : '这句日文是什么意思？'),
+        ans: e.zh, opts: shuffle([e.zh].concat(cands)), speak: e.jp, kind: 'sent', lesson: e.lesson
+      });
+    });
+    return out;
+  }
+  function mockLeft() {
+    if (!MOCK) return 0;
+    return Math.max(0, Math.round((MOCK.deadline - Date.now()) / 1000));
+  }
+  function mockClock(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function stopMockTick() {
+    if (MOCK_TICK) { clearInterval(MOCK_TICK); MOCK_TICK = null; }
+  }
+  function startMockTick() {
+    stopMockTick();
+    MOCK_TICK = setInterval(function () {
+      if (!MOCK || MOCK.done) { stopMockTick(); return; }
+      var left = mockLeft();
+      var el = document.getElementById('mockTimer');
+      if (el) {
+        el.textContent = mockClock(left);
+        el.classList.toggle('urgent', left <= 300);
+      }
+      var bar = document.getElementById('mockTimeBar');
+      if (bar) bar.style.width = Math.max(0, Math.min(100, left / (MOCK_MINUTES * 60) * 100)) + '%';
+      if (left <= 0) submitMock(true);
+    }, 500);
+  }
+  function startMock() {
+    var paper = [];
+    try { paper = buildMockPaper(); } catch (e) { paper = []; }
+    if (paper.length < 30) { toast('题库不足，暂时无法组卷'); return; }
+    MOCK = {
+      qs: paper.slice(0, 30), idx: 0, answers: {}, deadline: Date.now() + MOCK_MINUTES * 60 * 1000,
+      started: Date.now(), done: false, score: 0, right: 0, secStats: null, results: null
+    };
+    go('#/mock/session');
+  }
+  function teardownMock() {
+    stopMockTick();
+    if (MOCK && !MOCK.done) MOCK = null;
+  }
+  function mockPartInfo(q) {
+    return q.sec === 'moji' ? { n: 1, name: '文字・語彙', total: 15, idxIn: 0 } : { n: 2, name: '文法・読解', total: 15, idxIn: 0 };
+  }
+  function renderMockSession() {
+    if (!MOCK || MOCK.done) { go('#/quiz'); return; }
+    var q = MOCK.qs[MOCK.idx];
+    if (!q) { go('#/quiz'); return; }
+    var ans = MOCK.answers[MOCK.idx];
+    var answeredCount = Object.keys(MOCK.answers).length;
+    var left = mockLeft();
+    var part = q.sec === 'moji' ? 1 : 2;
+    var partName = part === 1 ? '文字・語彙' : '文法・読解';
+    var inPart = MOCK.idx < 15 ? MOCK.idx + 1 : MOCK.idx - 14;
+    var sheet = MOCK.qs.map(function (x, i) {
+      var cls = (i === MOCK.idx ? ' cur' : '') + (MOCK.answers[i] != null ? ' done' : '') + (x.sec !== q.sec ? ' other' : '');
+      return '<button type="button" class="mock-no' + cls + '" data-act="mock-jump" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 题">' + (i + 1) + '</button>';
+    }).join('');
+    var opts = q.opts.map(function (o, oi) {
+      var on = ans === o;
+      return '<button type="button" class="opt mock-opt' + (on ? ' picked' : '') + '" style="--i:' + oi + '" data-act="mock-opt" data-v="' + h(o) + '" aria-pressed="' + on + '">' +
+        '<span class="opt-k">' + 'ABCD'[oi] + '</span><span class="opt-v">' + h(o) + '</span>' +
+        (on ? '<span class="opt-ok" aria-hidden="true">' + CHECK_SVG + '</span>' : '') + '</button>';
+    }).join('');
+    setView('<div class="pg pg-mock">' +
+      '<div class="mock-top">' +
+        '<div><span class="mock-kicker">N5 模拟考试</span><h1 class="h1" data-focus>第 ' + (MOCK.idx + 1) + ' / 30 题</h1></div>' +
+        '<div class="mock-clock" id="mockTimer" role="timer" aria-label="剩余时间">' + mockClock(left) + '</div>' +
+      '</div>' +
+      '<div class="mock-timebar" aria-hidden="true"><i id="mockTimeBar" style="width:' + Math.max(0, Math.min(100, left / (MOCK_MINUTES * 60) * 100)) + '%"></i></div>' +
+      '<div class="mock-layout">' +
+        '<div class="mock-main">' +
+          '<div class="mock-part"><span class="mock-part-n">' + part + '</span><b>' + partName + '</b><span>第 ' + inPart + ' / 15 题</span><em>已答 ' + answeredCount + ' / 30</em></div>' +
+          '<div class="qz-card mock-qz">' +
+            '<p class="qz-sub">' + h(q.sub) + '</p>' +
+            (q.kind === 'word'
+              ? '<div class="qz-stem">' + h(q.q) + (q.speak ? '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button>' : '') + '</div>'
+              : '<div class="qz-stem mock-sent">' + h(q.q) + '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button></div>') +
+            '<div class="qz-opts">' + opts + '</div>' +
+            '<div class="mock-foot">' +
+              '<button type="button" class="btn ghost" data-act="mock-prev"' + (MOCK.idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
+              (MOCK.idx >= 29
+                ? '<button type="button" class="btn accent" data-act="mock-submit">交卷</button>'
+                : '<button type="button" class="btn primary" data-act="mock-next">下一题</button>') +
+            '</div>' +
+          '</div>' +
+          '<div class="mock-tip">考试模式不显示对错，交卷后统一评分与解析。倒计时结束会自动交卷。</div>' +
+        '</div>' +
+        '<aside class="mock-side" aria-label="答题卡">' +
+          '<div class="mock-sheet-h"><b>答题卡</b><span>' + answeredCount + ' / 30</span></div>' +
+          '<div class="mock-sheet-g">' + sheet + '</div>' +
+          '<div class="mock-sheet-k"><i class="cur"></i>当前<i class="done"></i>已答<i></i>未答</div>' +
+          '<button type="button" class="btn accent mock-submit-all" data-act="mock-submit">交卷</button>' +
+          '<button type="button" class="btn quiet" data-act="mock-quit">退出考试</button>' +
+        '</aside>' +
+      '</div>' +
+      '</div>');
+    startMockTick();
+    live('第 ' + (MOCK.idx + 1) + ' 题，' + partName);
+  }
+  function pickMockOpt(v) {
+    if (!MOCK || MOCK.done) return;
+    MOCK.answers[MOCK.idx] = v;
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    renderMockSession();
+  }
+  function mockNav(d) {
+    if (!MOCK || MOCK.done) return;
+    var ni = Math.max(0, Math.min(29, MOCK.idx + d));
+    if (ni === MOCK.idx) return;
+    MOCK.idx = ni;
+    renderMockSession();
+    focusHeading();
+  }
+  function askMockSubmit() {
+    if (!MOCK || MOCK.done) return;
+    var blank = 30 - Object.keys(MOCK.answers).length;
+    dialog({
+      title: '确认交卷？',
+      body: blank > 0 ? ('还有 ' + blank + ' 题没有作答，交卷后按已答题目计分，不能再修改。') : '30 题已全部作答，交卷后立即出分并保存成绩。',
+      ok: '交卷',
+      onOk: function () { submitMock(false); }
+    });
+  }
+  function submitMock(auto) {
+    if (!MOCK || MOCK.done) return;
+    stopMockTick();
+    var stats = { moji: { right: 0, total: 15 }, bunpo: { right: 0, total: 15 } };
+    var right = 0, results = [];
+    MOCK.qs.forEach(function (q, i) {
+      var pickV = MOCK.answers[i];
+      var ok = pickV != null && pickV === q.ans;
+      results.push({ picked: pickV == null ? '' : pickV, ok: ok });
+      if (ok) { right++; stats[q.sec].right++; }
+    });
+    var score = Math.round(right / MOCK.qs.length * 100);
+    MOCK.done = true; MOCK.right = right; MOCK.score = score; MOCK.results = results; MOCK.secStats = stats;
+    MOCK.auto = !!auto;
+    S.mock.taken = (+S.mock.taken || 0) + 1;
+    S.mock.last = score;
+    S.mock.best = Math.max(+S.mock.best || 0, score);
+    S.stats.mockBest = Math.max(+S.stats.mockBest || 0, score);
+    S.mock.history = ([{ score: score, right: right, ts: Date.now(), used: Math.max(0, Math.round((Date.now() - MOCK.started) / 1000)) }]).concat(S.mock.history || []).slice(0, 10);
+    S.daily.quizzes = (+S.daily.quizzes || 0) + 1;
+    grantXP(score >= 80 ? 80 : (score >= 60 ? 50 : 30), 'N5 模拟考试 ' + score + ' 分');
+    save();
+    try { sfx(score >= 60 ? 'finish' : 'bad'); } catch (e) {}
+    if (score >= 60) { try { fxRain(score >= 80 ? 110 : 60); } catch (e) {} }
+    checkAchievements();
+    go('#/mock/result');
+  }
+  function renderMockResult() {
+    if (!MOCK || !MOCK.done) { go('#/quiz'); return; }
+    var r = MOCK; var score = r.score;
+    var pass = score >= 60, great = score >= 80;
+    var verdict = great ? '優秀 · 优先准备正式报名了' : (pass ? '合格圈 · 继续补弱项' : '还差一点 · 回课程补基础');
+    var grid = r.qs.map(function (q, i) {
+      var ok = r.results[i].ok;
+      return '<button type="button" class="mock-res-no ' + (ok ? 'ok' : 'bad') + '" data-act="mock-review" data-i="' + i + '">' + (i + 1) + '</button>';
+    }).join('');
+    var wrong = [];
+    r.qs.forEach(function (q, i) { if (!r.results[i].ok) wrong.push({ q: q, i: i }); });
+    var wrongHTML = wrong.length
+      ? '<div class="wlist mock-wlist"><h2 class="wlist-h">错题解析 · ' + wrong.length + '</h2>' + wrong.map(function (it, wi) {
+          var q = it.q;
+          var your = r.results[it.i].picked;
+          var link = q.lesson ? { href: '#/lesson/' + q.lesson, label: '第 ' + q.lesson + ' 课' } : null;
+          return '<div class="wl mock-wl" style="--i:' + wi + '" id="mockRev' + it.i + '">' +
+            '<span class="wl-t"><span class="wl-q">' + h(it.i + 1) + '. ' + h(q.q) + '</span>' +
+            '<span class="wl-a">你的答案：' + h(your || '未作答') + ' · 正确答案：' + h(q.ans) + '</span>' +
+            '<span class="wl-x">' + h(q.sub) + (q.kind === 'word' ? ' · 读音 ' + h(q.speak || '') : '') + '</span></span>' +
+            (link ? '<a class="wl-go" href="' + link.href + '">' + h(link.label) + ' →</a>' : '') +
+            '</div>';
+        }).join('') + '</div>'
+      : '<p class="mock-perfect">全卷 30 题全部答对，没有错题解析。</p>';
+    var secRow = function (label, obj) {
+      return '<div class="mock-sec-row"><span>' + label + '</span><div class="mock-sec-bar"><i style="width:' + Math.round(obj.right / obj.total * 100) + '%"></i></div><b class="mono">' + obj.right + ' / ' + obj.total + '</b></div>';
+    };
+    setView('<div class="pg pg-mock-result">' +
+      '<h1 class="h1" data-focus>N5 模拟成绩</h1>' +
+      (r.auto ? '<p class="mock-auto">时间到，已自动交卷。</p>' : '') +
+      '<div class="qdone mock-done">' +
+        '<div style="position:relative">' + ring(score, '得分', true) + (pass ? seal(great ? '秀' : '合', 'seal seal-lg seal-ring seal--drop') : '') + '</div>' +
+        '<p class="mock-verdict' + (pass ? ' pass' : '') + '"><b>' + score + '</b> 分 · ' + h(verdict) + '</p>' +
+        '<p class="res-line">答对 ' + r.right + ' / 30 题 · ' + (pass ? '达到 60 分及格线' : '未到 60 分及格线') + ' · 历史最佳 ' + (+S.mock.best || 0) + ' 分</p>' +
+        '<div class="mock-secs">' + secRow('文字・語彙', r.secStats.moji) + secRow('文法・読解', r.secStats.bunpo) + '</div>' +
+        '<div class="mock-res-grid">' + grid + '</div>' +
+        wrongHTML +
+        '<div class="res-acts">' +
+          '<button type="button" class="btn accent" data-act="mock-start">再考一次</button>' +
+          '<a class="btn ghost" href="#/quiz">回测验页</a>' +
+        '</div>' +
+      '</div></div>');
+    animateRings();
+    live('模拟考试成绩 ' + score + ' 分，答对 ' + r.right + ' 题');
+    if (pass) {
+      var sealEl = document.querySelector('.mock-done .seal');
+      if (sealEl) burstFrom(sealEl, 12);
+      try { sfx('seal'); } catch (e) {}
+    }
+  }
+
+  /* ---------- 9.7c 学习路线图 ---------- */
+  function renderRoadmap() {
+    rollDay();
+    var doneN = Object.keys(S.learned || {}).length;
+    var total = LESSONS.length;
+    var pct = Math.round(doneN / Math.max(1, total) * 100);
+    var UNIT_META = [
+      { name: '第一单元 · 判断与指示', desc: '自我介绍、事物指示、场所与存在' },
+      { name: '第二单元 · 时间与日常动作', desc: '时间表达、动词ます形、日常活动' },
+      { name: '第三单元 · 形容词与喜好', desc: '形容词、比较句、喜好与邀请' },
+      { name: '第四单元 · 过去与存在句', desc: '过去式、状态、数量与先后' },
+      { name: '第五单元 · 请求与许可', desc: 'て形、请求、许可与禁止' },
+      { name: '第六单元 · 综合表达', desc: '条件、推测、愿望与综合运用' }
+    ];
+    var html = '<div class="pg pg-roadmap">' +
+      '<h1 class="h1" data-focus>学习路线图</h1>' +
+      '<p class="sub">24 课拆成 6 个单元，按关卡推进；每学完一课，路线上的染缸就会点亮。</p>' +
+      '<div class="rm-hero">' +
+        '<div class="rm-hero-t"><b>总进度</b><span>已点亮 <b class="mono">' + doneN + '</b> / ' + total + ' 课</span></div>' +
+        '<div class="rm-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="rm-hero-foot"><span>掌握单词 ' + masteredCount(S) + ' 词</span><span>等级 Lv.' + levelInfo(gameSafe().xp).lv + '</span><span>完成度 ' + pct + '%</span></div>' +
+      '</div>';
+    for (var u = 0; u < 6; u++) {
+      var list = LESSONS.filter(function (l) { return l.n > u * 4 && l.n <= u * 4 + 4; });
+      if (!list.length) continue;
+      var uDone = list.filter(function (l) { return !!S.learned[l.n]; }).length;
+      var uPct = Math.round(uDone / list.length * 100);
+      var meta = UNIT_META[u] || { name: '第 ' + (u + 1) + ' 单元', desc: '' };
+      html += '<section class="rm-unit' + (uDone === list.length ? ' all-done' : '') + '" style="--ui:' + u + '">' +
+        '<div class="rm-unit-h">' +
+          '<span class="rm-unit-n mono">' + (u + 1) + '</span>' +
+          '<div class="rm-unit-t"><b>' + h(meta.name) + '</b><span>' + h(meta.desc) + '</span></div>' +
+          '<span class="rm-unit-p">' + uDone + ' / ' + list.length + '</span>' +
+        '</div>' +
+        '<div class="rm-unit-bar"><i style="width:' + uPct + '%"></i></div>' +
+        '<div class="rm-track">';
+      list.forEach(function (l, li) {
+        var done = !!S.learned[l.n];
+        var nextN = nextLesson().n;
+        var cur = !done && l.n === nextN;
+        html += '<div class="rm-node' + (done ? ' done' : '') + (cur ? ' cur' : '') + '" style="--i:' + li + '">' +
+          '<div class="rm-node-dot"><span class="mono">' + pad2(l.n) + '</span>' + (done ? CHECK_SVG : '') + '</div>' +
+          '<div class="rm-node-card">' +
+            '<b>' + h(l.theme) + '</b>' +
+            '<i>' + l.words.length + ' 词 · ' + l.grammar.length + ' 语法</i>' +
+            '<div class="rm-node-acts">' +
+              '<a class="rm-go" href="#/lesson/' + l.n + '">' + (done ? '复习' : '去学习') + ' →</a>' +
+              '<button type="button" class="rm-quiz" data-act="quiz-start" data-type="lesson" data-n="' + l.n + '">单词测试</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      });
+      html += '</div></section>';
+    }
+    html += '<div class="rm-foot"><a class="btn ghost" href="#/lessons">经典课程列表</a><a class="btn ghost" href="#/rewards">查看成就与皮肤</a></div></div>';
+    setView(html);
+  }
+
+  /* ---------- 9.7d 成就与主题皮肤 ---------- */
+  function renderRewards() {
+    rollDay();
+    checkAchievements();
+    var unlockedN = 0;
+    ACHIEVEMENTS.forEach(function (a) { if (S.ach && S.ach[a.id]) unlockedN++; });
+    var themesHTML = THEMES.map(function (t) {
+      var un = themeUnlocked(t.id);
+      var on = themeMeta(S.theme).id === t.id;
+      return '<button type="button" class="theme-card' + (on ? ' on' : '') + (un ? '' : ' locked') + '" data-act="theme-set" data-id="' + t.id + '"' + (un ? '' : ' disabled') + ' aria-pressed="' + on + '">' +
+        '<span class="theme-prev" style="--a:' + t.sw[0] + ';--b:' + t.sw[1] + ';--c:' + t.sw[2] + '">' +
+          '<i></i><i></i><i></i>' + (un ? '' : '<span class="theme-lock">' + icon('lock') + '</span>') +
+        '</span>' +
+        '<span class="theme-info"><b>' + h(t.name) + (on ? '<em>使用中</em>' : '') + '</b><span>' + h(t.desc) + '</span>' +
+          '<i class="theme-hint">' + (un ? '已解锁 · 点击切换' : h(t.hint)) + '</i></span>' +
+        '</button>';
+    }).join('');
+    var achHTML = ACHIEVEMENTS.map(function (a, ai) {
+      var got = !!(S.ach && S.ach[a.id]);
+      return '<div class="ach-card' + (got ? ' got' : '') + '" style="--i:' + ai + '">' +
+        '<span class="ach-glyph">' + h(a.glyph) + '</span>' +
+        '<span class="ach-t"><b>' + h(a.name) + '</b><span>' + h(a.desc) + '</span></span>' +
+        '<span class="ach-st">' + (got ? '已解锁' : '未解锁') + '</span>' +
+        '</div>';
+    }).join('');
+    setView('<div class="pg pg-rewards">' +
+      '<h1 class="h1" data-focus>成就与主题</h1>' +
+      '<p class="sub">学习、测验、模拟考和跟读都会点亮成就；部分主题皮肤按进度解锁。</p>' +
+      '<div class="rw-sum">' +
+        '<div class="rw-sum-card"><span class="rw-sum-ico">' + icon('award') + '</span><div><b>成就 <span class="mono">' + unlockedN + '</span> / ' + ACHIEVEMENTS.length + '</b><span>已解锁 ' + Math.round(unlockedN / ACHIEVEMENTS.length * 100) + '%</span></div></div>' +
+        '<div class="rw-sum-card"><span class="rw-sum-ico">' + icon('palette') + '</span><div><b>主题皮肤</b><span>' + THEMES.filter(function (t) { return themeUnlocked(t.id); }).length + ' / ' + THEMES.length + ' 已解锁</span></div></div>' +
+      '</div>' +
+      '<h2 class="h2 rw-h">主题皮肤</h2>' +
+      '<div class="theme-grid">' + themesHTML + '</div>' +
+      '<h2 class="h2 rw-h">成就徽章</h2>' +
+      '<div class="ach-grid">' + achHTML + '</div>' +
+      '<div class="rm-foot"><a class="btn ghost" href="#/roadmap">学习路线图</a><a class="btn ghost" href="#/quiz">去测验</a></div>' +
+      '</div>');
+  }
+  function setTheme(id) {
+    var t = themeMeta(id);
+    if (!themeUnlocked(id)) { toast('尚未解锁：' + t.hint); return; }
+    S.theme = t.id;
+    save();
+    applyTheme(true);
+    syncPrefs();
+    paintChrome();
+    if (CUR && CUR.name === 'rewards') renderRewards();
+    toast('已切换主题：' + t.name);
   }
 
   /* ---------- 9.8 附录表 ---------- */
@@ -2924,7 +3715,7 @@
           '<h2 class="dcard-h">偏好设置</h2>' +
           '<div class="prefrow">' +
             '<div class="pref-t"><b>夜染主题</b><span>深色护眼，晚上复习不刺眼。也可以点顶栏的月亮按钮快速切换。</span></div>' +
-            '<button type="button" class="switch" role="switch" aria-checked="' + (S.theme === 'night') + '" data-act="toggle-theme" aria-label="夜染主题"><i></i></button>' +
+            '<button type="button" class="switch" role="switch" aria-checked="' + !!themeMeta(S.theme).dark + '" data-act="toggle-theme" aria-label="夜染主题"><i></i></button>' +
           '</div>' +
           '<div class="prefrow">' +
             '<div class="pref-t"><b>闪卡自动发音</b><span>翻到新卡时自动朗读日文（依赖系统日语语音包，可在闪卡页右上角随时开关）。</span></div>' +
@@ -2938,6 +3729,30 @@
             '<div class="pref-t"><b>减弱动效</b><span>关闭入场、冲击波、粒子彩纸、翻卡与 3D 倾斜等装饰动效，只保留必要状态变化。默认关闭，保持完整动效演出。</span></div>' +
             '<button type="button" class="switch" role="switch" aria-checked="' + reduced() + '" data-act="toggle-reduce-motion" aria-label="减弱动效"><i></i></button>' +
           '</div>' +
+          '<div class="prefrow prefrow-wide">' +
+            '<div class="pref-t"><b>朗读语速</b><span>控制所有日语朗读的语速：影子跟读可先调慢，熟悉后再用标准速度。</span></div>' +
+            '<div class="seg" role="group" aria-label="朗读语速">' +
+              [[0.7, '慢'], [0.92, '标准'], [1.1, '稍快'], [1.3, '快']].map(function (x) {
+                var on = Math.abs((+S.prefs.ttsRate || 0.92) - x[0]) < 0.001;
+                return '<button type="button" class="segbtn' + (on ? ' on' : '') + '" data-act="tts-rate" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '<i>' + x[0] + '×</i></button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="prefrow prefrow-wide">' +
+            '<div class="pref-t"><b>朗读重复次数</b><span>每句点一次朗读时连续读几遍；跟读录音前可以设为 2 遍，先听清再开口。</span></div>' +
+            '<div class="seg" role="group" aria-label="朗读重复次数">' +
+              [[1, '1 遍'], [2, '2 遍'], [3, '3 遍']].map(function (x) {
+                var on = (+S.prefs.ttsRepeat || 1) === x[0];
+                return '<button type="button" class="segbtn' + (on ? ' on' : '') + '" data-act="tts-repeat" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<p class="pref-more"><a href="#/rewards">去「成就与主题」解锁樱染、和纸、夜樱等皮肤 →</a></p>' +
+        '</div>' +
+        '<div class="card dcard pwa-card" id="pwaCard">' +
+          '<h2 class="dcard-h">' + icon('download') + '安装到桌面（离线可用）</h2>' +
+          '<p class="hint">安装为 PWA 应用后，图标会出现在桌面/开始菜单，断网也能继续刷词和测验；学习记录仍保存在本机浏览器里。</p>' +
+          '<div id="pwaBody"></div>' +
         '</div>' +
       '</div>' +
       '<div class="danger">' +
@@ -2954,6 +3769,49 @@
         '<p>' + h(SOURCE_NOTE) + '</p>' +
       '</div>' +
       '</div>');
+    updatePwaUI();
+  }
+  /* ---------- PWA 安装 / 离线状态 ---------- */
+  var DEFERRED_PROMPT = null, SW_READY = false;
+  var IS_STANDALONE = (function () {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    } catch (e) { return false; }
+  })();
+  function updatePwaUI() {
+    var box = document.getElementById('pwaBody');
+    if (!box) return;
+    var proto = location.protocol;
+    if (proto === 'file:') {
+      box.innerHTML = '<div class="pwa-state warn">检测到你是直接双击 index.html 打开的（file://），浏览器不会启用离线缓存与安装。请改双击项目目录里的 <b>start.bat</b>，用 <span class="mono">http://localhost:8765/</span> 打开本页。</div>' +
+        '<div class="pwa-acts"><a class="btn ghost" href="#/data">刷新状态</a></div>';
+      return;
+    }
+    if (IS_STANDALONE) {
+      box.innerHTML = '<div class="pwa-state ok">' + icon('award') + ' 已作为独立应用运行' + (SW_READY ? ' · 离线缓存已就绪' : '') + '。</div>';
+      return;
+    }
+    if (DEFERRED_PROMPT) {
+      box.innerHTML = '<div class="pwa-state ok">' + (SW_READY ? '离线缓存已就绪，' : '') + '浏览器已支持一键安装到桌面。</div>' +
+        '<div class="pwa-acts"><button type="button" class="btn primary" data-act="pwa-install">' + icon('download') + '安装到桌面</button></div>';
+      return;
+    }
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      box.innerHTML = '<div class="pwa-state ok">已安装为应用。</div>';
+      return;
+    }
+    box.innerHTML = '<div class="pwa-state">' + (SW_READY ? '离线缓存已就绪（断网可打开）。' : '离线缓存正在初始化…') +
+      ' Edge / Chrome 可在地址栏右侧点「安装应用」图标，或菜单 →「应用」→「将此站点作为应用安装」；已安装后从桌面图标打开即可离线使用。</div>' +
+      '<div class="pwa-acts"><button type="button" class="btn ghost" data-act="pwa-install">' + icon('download') + '尝试唤起安装</button></div>';
+  }
+  function pwaInstall() {
+    if (DEFERRED_PROMPT) {
+      var p = DEFERRED_PROMPT;
+      DEFERRED_PROMPT = null;
+      try { p.prompt(); p.userChoice && p.userChoice.then(function () { updatePwaUI(); }); } catch (e) { toast('安装提示失败，请用浏览器菜单安装'); }
+      return;
+    }
+    toast(location.protocol === 'file:' ? '请先通过 start.bat 的 http://localhost:8765/ 打开' : '没有可用的安装提示：请在地址栏或菜单里选择「安装应用 / 将此站点作为应用安装」');
   }
   function exportData() {
     try {
@@ -3208,6 +4066,24 @@
         if (l) speak(l.grammar.map(function (g) { return String(g.p).replace(/～/g, ''); }).join('、'), el);
         return;
       }
+      case 'say-lesson-ex': {
+        var lx = LESSON_MAP[parseInt(el.getAttribute('data-n'), 10)];
+        if (!lx) return;
+        var exTexts = [];
+        lx.grammar.forEach(function (gm) { gm.ex.forEach(function (ex) { if (ex[0]) exTexts.push(ex[0]); }); });
+        speakList(exTexts, el, { gap: 260 });
+        return;
+      }
+      case 'rec-demo':
+        recDemo();
+        return;
+      case 'rec-toggle':
+      case 'rec-stop':
+        recStart();
+        return;
+      case 'rec-play':
+        recPlay();
+        return;
       case 'say-ex': {
         var key = el.getAttribute('data-key');
         speak(el.getAttribute('data-text') || '', el);
@@ -3244,6 +4120,59 @@
         return;
       case 'quiz-next':
         quizNext();
+        return;
+      case 'quiz-input-submit': {
+        var qiEl = document.getElementById('qzInput');
+        if (!qiEl || qiEl.disabled) return;
+        var qv = String(qiEl.value || '').trim();
+        if (!qv) { toast('先输入答案再提交'); try { qiEl.focus(); } catch (e) {} return; }
+        answerQuiz(qv);
+        return;
+      }
+      case 'mock-start':
+        startMock();
+        return;
+      case 'mock-opt':
+        pickMockOpt(el.getAttribute('data-v'));
+        return;
+      case 'mock-prev':
+        mockNav(-1);
+        return;
+      case 'mock-next':
+        mockNav(1);
+        return;
+      case 'mock-jump':
+        if (MOCK && !MOCK.done) { MOCK.idx = Math.max(0, Math.min(29, parseInt(el.getAttribute('data-i'), 10) || 0)); renderMockSession(); focusHeading(); }
+        return;
+      case 'mock-submit':
+        askMockSubmit();
+        return;
+      case 'mock-quit':
+        if (MOCK) { MOCK.done = false; }
+        teardownMock();
+        go('#/quiz');
+        return;
+      case 'mock-review': {
+        var rIdx = parseInt(el.getAttribute('data-i'), 10);
+        var rEl = document.getElementById('mockRev' + rIdx);
+        if (rEl) { try { rEl.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' }); } catch (e) { rEl.scrollIntoView(); } rEl.classList.remove('mock-flash'); void rEl.offsetWidth; rEl.classList.add('mock-flash'); }
+        return;
+      }
+      case 'theme-set':
+        setTheme(el.getAttribute('data-id') || '');
+        return;
+      case 'tts-rate': {
+        var rv = parseFloat(el.getAttribute('data-v'));
+        if (isFinite(rv)) { S.prefs.ttsRate = rv; save(); syncPrefs(); toast('朗读语速：' + rv + '×'); }
+        return;
+      }
+      case 'tts-repeat': {
+        var rp = parseInt(el.getAttribute('data-v'), 10);
+        if (rp >= 1 && rp <= 3) { S.prefs.ttsRepeat = rp; save(); syncPrefs(); toast('每句朗读 ' + rp + ' 遍'); }
+        return;
+      }
+      case 'pwa-install':
+        pwaInstall();
         return;
       case 'quiz-again':
         if (QUIZ) startQuiz(QUIZ.type, QUIZ.lessonN, QUIZ.diff);
@@ -3290,11 +4219,13 @@
         clearMistakes();
         return;
       case 'toggle-theme': {
-        S.theme = S.theme === 'night' ? 'day' : 'night';
+        var toNight = !themeMeta(S.theme).dark;
+        S.theme = toNight ? 'night' : 'day';
         save();
         applyTheme(true);
         syncPrefs();
-        toast(S.theme === 'night' ? '已切换到夜染主题' : '已切换到日染主题');
+        if (CUR && CUR.name === 'rewards') renderRewards();
+        toast(toNight ? '已切换到夜染主题' : '已切换到日染主题');
         return;
       }
       case 'toggle-autospeak': {
@@ -3427,6 +4358,25 @@
       }
     }
 
+    /* 输入题：Enter 提交 */
+    if (e.target && e.target.id === 'qzInput' && key === 'Enter') {
+      e.preventDefault();
+      if (QUIZ && QUIZ.picked === null) {
+        var iv = String(e.target.value || '').trim();
+        if (!iv) { toast('先输入答案再提交'); return; }
+        answerQuiz(iv);
+      }
+      return;
+    }
+
+    /* N5 模拟考试：方向键切题、1-4 选项 */
+    if (CUR && CUR.name === 'mock' && CUR.arg === 'session' && MOCK && !MOCK.done && !typing) {
+      var mq = MOCK.qs[MOCK.idx];
+      if (key === 'ArrowLeft') { e.preventDefault(); mockNav(-1); return; }
+      if (key === 'ArrowRight') { e.preventDefault(); mockNav(1); return; }
+      if (/^[1-4]$/.test(key) && mq && mq.opts[+key - 1] !== undefined) { e.preventDefault(); pickMockOpt(mq.opts[+key - 1]); return; }
+    }
+
     /* 测验 */
     if (CUR && CUR.name === 'quiz' && CUR.arg === 'session' && QUIZ && !QUIZ.done && !typing) {
       if (key === 'Escape') { e.preventDefault(); go('#/quiz'); return; }
@@ -3519,7 +4469,7 @@
     lastBp = b;
     clearTimeout(bpTimer);
     bpTimer = setTimeout(function () {
-      if (CUR && !REVIEW && !QUIZ) router();
+      if (CUR && !REVIEW && !QUIZ && !(CUR.name === 'mock' && CUR.arg === 'session')) router();
     }, 120);
   }, { passive: true });
 
@@ -3534,6 +4484,30 @@
     catch (e) { window.scrollTo(0, Math.max(0, y)); }
   }
 
+  function initPwa() {
+    try {
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        DEFERRED_PROMPT = e;
+        updatePwaUI();
+      });
+      window.addEventListener('appinstalled', function () {
+        DEFERRED_PROMPT = null;
+        IS_STANDALONE = true;
+        toast('已安装「蓝染日课」，可从桌面图标打开');
+        updatePwaUI();
+      });
+    } catch (e) {}
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      try {
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          SW_READY = true;
+          updatePwaUI();
+          if (reg && reg.waiting) { try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+        }).catch(function () { SW_READY = false; updatePwaUI(); });
+      } catch (e) {}
+    }
+  }
   function boot() {
     var prevVisit = S.lastVisit || 0;
     var cold = isColdStart();
@@ -3549,6 +4523,7 @@
     buildDrawer();
     lastBp = breakpoint();
     fxInit();
+    initPwa();
 
     window.addEventListener('hashchange', router);
     if (!location.hash || location.hash === '#' || location.hash === '#/') {

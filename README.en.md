@@ -155,6 +155,8 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
   - **Mark as learned**: dye the lesson and earn XP; the calendar and progress update together
   - **Original text notes**: paste textbook text or your own summary per lesson; stored locally only
   - **Lesson quiz**: questions drawn straight from that lesson's word list
+  - **Read all lesson examples**: one click plays every example in order using your rate and repeat preferences
+  - **Shadowing recorder**: pick an example or word → listen to the model → record → replay and compare; audio never leaves the page
 - **Deep links**: jump to a lesson via URL hash (e.g. `#/lesson/7`)
 
 ### 4. Word review (SRS dyed-stage flashcards)
@@ -180,19 +182,23 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 
 ### 6. Quiz
 
-- **7 question types**:
+- **7 question types + special modes**:
   1. **Kana recognition**: see a kana, choose its romaji
   2. **Sound → kana**: hear a sound, choose the right kana from four options
   3. **Word JP → ZH**: see a Japanese word, choose the Chinese meaning (easy / medium / hard tiers)
   4. **Word ZH → JP**: see Chinese, choose the Japanese word (easy / medium / hard tiers)
   5. **Sentence comprehension**: see a sentence, choose the correct Chinese translation
-  6. **Lesson word test**: drawn only from a specific lesson's word list; all 24 lessons can be started from the Quiz page or the lesson page
-  7. **Mistake retry**: questions pulled from your mistake notebook
-- **Three word difficulty tiers**: all 240 words are auto-classified by kana length, kanji presence and lesson progression into easy 80 / medium 83 / hard 77; switch anytime and both questions and options come from the selected tier
+  6. **Dictation**: hear a word and type it in Japanese (kana or kanji accepted, Enter to submit; wrong answers go to the mistake notebook and weak-word pool)
+  7. **Chinese → Japanese spelling**: see the Chinese meaning and type the Japanese word (kana or kanji accepted)
+  - **Lesson word test**: drawn only from a specific lesson's word list; start from the Quiz page, the lesson page, or roadmap nodes
+  - **Weak-point drill**: wrong/right counts per word and lesson are tracked; the highest-error words come first in a dedicated up-to-10-question set
+  - **Mistake retry**: pull questions from the mistake notebook, including input questions
+  - **N5 mock exam**: 30 questions / 25-minute countdown, 文字・語彙 15 + 文法・読解 15, answer-sheet jumping, submit confirmation, auto-submit, section scores, wrong-answer explanations, and personal best
+- **Three word difficulty tiers**: all 240 words are auto-classified into easy 80 / medium 83 / hard 77 by kana length, kanji presence and lesson progression; dictation, spelling, and weak-point drills also follow the selected tier
 - **10 questions per set** (or fewer if the pool is smaller)
 - **Instant grading and context**: correct/wrong state, the right answer, and the source lesson appear immediately
 - **Combo system**: consecutive correct answers build a combo, trigger bonus feedback and sound, and update your best combo
-- **Mistake notebook**: wrong answers are collected automatically (question, options, answer, type, lesson) and removed once answered correctly on retry; capped at 100 items
+- **Mistake notebook**: wrong answers are collected automatically (question, options/input mode, accepted answers, answer, type, lesson) and removed once answered correctly on retry; capped at 100 items
 - **Results screen**: accuracy, XP earned, combo, mistakes; **a perfect score triggers full-screen confetti and a stamp**
 - **Mistake management**: see the count and clear the notebook from Import/Export
 
@@ -222,6 +228,10 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
   - **Night Dye theme**: dark and easy on the eyes; also toggled from the moon button in the top bar
   - **Flashcard auto pronunciation**: read new cards automatically
   - **Game sound effects**: synthesized cues for correct answers, level-ups, stamps, and more (generated live with WebAudio, no audio files)
+  - **Reduce motion**: in-app switch, off by default to keep the full motion show
+  - **Read-aloud speed**: 0.7× / 0.92× / 1.1× / 1.3×
+  - **Read-aloud repeats**: 1 / 2 / 3 times per click
+- **Install as desktop app (PWA)**: `manifest.webmanifest` + `sw.js` precache the app shell and all lesson data; opened through `start.bat` over HTTP it can be installed standalone and used offline, while file:// shows a hint to use `start.bat`
 - **Danger zone**: clear mistakes / clear custom words / clear all study data (export a backup first; clearing custom words does not touch lesson progress)
 - **Content source note**: the independent-authoring notice is shown in the page
 
@@ -235,13 +245,35 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 - **Level-up show**: full-screen light beams, stamp, and title reveal
 - **Perfect-score show**: full-screen confetti rain and stamp on a perfect quiz
 - **Synthesized sound effects**: correct, wrong, level-up, stamp, click — all generated live via WebAudio and can be turned off in one click
+- **14 achievement badges**: first lesson dyed, first unit fully dyed, all 24 lessons, 3-day and 7-day streaks, first quiz, perfect score, dictation 10 hits, 50 words mastered, all 72 grammar points read, mock exam pass/excellent, first recording, level 5 — auto-checked on answers, exam submission, recordings, and rewards page visits
+- **5 theme skins**: Day and Night are available by default; Sakura (4 lessons), Washi (30 words mastered), and Night Sakura (12 lessons) unlock with progress and persist when selected
 
-### 10. Navigation, responsive design, accessibility
+### 11. Learning roadmap
 
-- **Desktop sidebar**: 8 main destinations (Overview / Kana / Lessons · 24 / Word review / Grammar / Quiz / Appendix / Import & Export) with icons, selected state, and progress hints
-- **Mobile**: 5-tab bottom bar (Overview / Lessons / Words / Quiz / More) plus a "More" drawer holding the other 4 pages
-- **Responsive breakpoints**: below 1180px the sidebar becomes an icon rail; below 767px the layout switches to mobile and tables become cards
-- **Hash routing and deep links**: `#/home`, `#/kana`, `#/lessons`, `#/lesson/7`, `#/words`, `#/grammar`, `#/quiz`, `#/extras`, `#/data`, with back/forward support
+- **6 units × 4 lesson nodes**: total progress bar, lessons lit, words mastered, and level
+- Each unit shows its progress bar and four lesson nodes: dyed nodes are checked, the recommended lesson pulses, and the next lesson is highlighted
+- Every node links straight to the lesson or starts that lesson's word test
+
+### 12. N5 mock exam
+
+- **30 questions / 25-minute countdown**: 文字・語彙 15 (8 readings + 7 meanings) and 文法・読解 15 (8 grammar example meanings + 7 short sentence readings), auto-assembled from existing course data
+- **Exam mode**: selections show no right/wrong feedback; the 30-question answer sheet allows jumping, plus previous/next, arrow keys, and 1–4 option hotkeys
+- **Submission**: manual submission asks for confirmation and shows unanswered count; reaching zero time auto-submits
+- **Result page**: score ring, 60-point pass line, per-section bar breakdown, 30-question overview (click a wrong number to jump to its explanation), full wrong-answer explanations with lesson links, personal best and last 10 records
+
+### 13. Enhanced read-aloud and shadowing recorder
+
+- **Rate and repeats**: one setting controls examples, flashcards, and example playlists; `speakList` reads items in order with gaps
+- **Read all lesson examples**: one click on the lesson page reads every example in order
+- **Shadowing recorder**: choose a lesson example or word → listen to the model → record/stop (auto-stops at 30s) → replay your recording or use the inline player; recordings stay in page memory only and are cleaned up with the microphone stream when leaving or switching lessons; unsupported or file:// environments show a clear fallback message
+
+### 14. Navigation, responsive design, accessibility
+
+- **Desktop sidebar**: 10 main destinations (Overview / Kana / Lessons · 24 / Roadmap / Word review / Grammar / Quiz / Achievements / Appendix / Import & Export) with icons, selected state, and progress hints
+- **Mobile**: 5-tab bottom bar (Overview / Lessons / Words / Quiz / More) plus a "More" drawer holding the remaining pages (including Roadmap and Achievements & Themes)
+- **Responsive breakpoints**: below 1180px the sidebar becomes an icon rail; below 767px the layout switches to mobile and tables become cards; all new pages adapt to mobile
+- **Hash routing and deep links**: `#/home`, `#/kana`, `#/lessons`, `#/lesson/7`, `#/roadmap`, `#/words`, `#/grammar`, `#/quiz`, `#/rewards`, `#/mock/session`, `#/mock/result`, `#/extras`, `#/data`, with back/forward support
+- **PWA**: installable to desktop and usable offline; the Service Worker uses cache-first with background revalidation
 - **Accessibility**: skip-to-main link, `aria-label`, `aria-current`, `role="switch"`, `aria-live` region, keyboard-operable buttons, and visible focus styles
 - **Reduced motion**: an in-app switch on the Settings page (off by default to keep the full motion experience); when enabled it disables entrance animations, shockwaves, 3D tilt, and cursor glow. It is not auto-triggered by OS animation settings
 
@@ -284,9 +316,11 @@ Every animation has an in-app "Reduce motion" switch as its fallback (off by def
 
 ```text
 jp-review-v2/
-├─ index.html              # SPA shell, theme preload, script order
-├─ style.css               # Full stylesheet: Luminous Indigo / Night Dye / responsive / motion
-├─ app.js                  # Routing, rendering, SRS, quiz, gamification, motion, import/export
+├─ index.html              # SPA shell, theme preload, PWA manifest/icon links
+├─ style.css               # Full stylesheet: 5 themes / responsive / motion
+├─ app.js                  # Routing, rendering, SRS, quiz, mock exam, roadmap, achievements, recorder, motion
+├─ manifest.webmanifest    # PWA app manifest
+├─ sw.js                   # Service Worker offline cache
 ├─ data/
 │  ├─ kana.js              # Kana: seion / dakuon & handakuon / yōon
 │  ├─ extras.js            # 9 appendix tables (incl. grouped Polite–Plain data)
@@ -295,6 +329,8 @@ jp-review-v2/
 │  ├─ lessons3.js          # Lessons 13–18
 │  └─ lessons4.js          # Lessons 19–24
 ├─ assets/
+│  ├─ icon-192.png         # PWA icon
+│  ├─ icon-512.png         # PWA icon (also maskable)
 │  ├─ demo/                # 7 feature demo GIFs
 │  └─ screens/             # 15 UI screenshots (desktop / mobile / night)
 ├─ docs/                   # Visual direction, UX spec, v2.1–v4.1 changelogs
@@ -308,7 +344,7 @@ jp-review-v2/
 
 ## Quick start
 
-**Option 1 (recommended)**: double-click `index.html` and open it in Chrome / Edge / Firefox / Safari. Everything works offline.
+**Option 1 (simplest)**: double-click `index.html` and open it in Chrome / Edge / Firefox / Safari. Learning, quizzes, import/export and more all work offline (due to browser limits, Service Worker offline install and microphone recording need Option 2).
 
 **Option 2**: double-click `start.bat` (Windows). It starts a Python static server at `http://localhost:8765/` and opens your browser:
 
@@ -330,7 +366,7 @@ python -m http.server 8765
 
 ## Automated verification
 
-`tests/` ships 6 Playwright regression scripts covering flows, navigation, motion, gamification, page structure, and word difficulty / per-lesson tests — **202 assertions in total**, all currently passing:
+`tests/` ships 7 Playwright regression scripts covering flows, navigation, motion, gamification, page structure, word difficulty / per-lesson tests, and the new dictation / weak-point / N5 mock / roadmap / achievements & themes / PWA offline / read-aloud / shadowing features — **249 assertions in total**, all currently passing:
 
 | Script | Assertions | Coverage |
 | --- | --- | --- |
@@ -340,6 +376,7 @@ python -m http.server 8765
 | `tests/game.js` | 46 | XP, levels, combo, milestones, sound effects and preferences |
 | `tests/page.js` | 35 | Page structure, breakpoints, View Transition fallback path |
 | `tests/quiz-levels.js` | 15 | Easy/medium/hard tier pools and question checks, all 24 lesson word tests and lesson-page entry |
+| `tests/features.js` | 47 | Dictation/spelling input, weak-point drills, N5 mock exam, roadmap, achievements and 5 themes, read-aloud rate/repeats, shadowing recorder, PWA install and offline reload, mobile layout |
 
 See [`tests/README.md`](tests/README.md) for setup and the demo recording script.
 
@@ -351,6 +388,7 @@ node tests\motion.js
 node tests\game.js
 node tests\page.js
 node tests\quiz-levels.js
+node tests\features.js
 ```
 
 ## Data and privacy
@@ -367,6 +405,7 @@ node tests\quiz-levels.js
 - v3.0: [08](docs/08-changelog-v3.0.md)
 - v4.0 "Luminous Indigo" full UI rewrite: [09](docs/09-changelog-v4.0.md)
 - v4.1 motion enhancements: [10](docs/10-changelog-v4.1.md)
+- v4.2 feature expansion: dictation / Chinese→Japanese spelling, weak-point drills, N5 mock exam, learning roadmap, 14 achievements and 5 theme skins, PWA offline install, read-aloud rate/repeats and playlists, shadowing recorder
 
 ---
 

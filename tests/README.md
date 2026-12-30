@@ -12,13 +12,14 @@
 | `game.js` | 游戏化回归（XP、等级、连击、里程碑、音效开关，46 项断言） |
 | `page.js` | 各页面结构 / 响应式 / 降级路径回归（35 项断言） |
 | `quiz-levels.js` | 简单/中等/困难三档分池与抽题、24 课单词测试入口（15 项断言） |
+| `features.js` | 听写/拼写输入题、弱项专练、N5 模拟考试、学习路线图、成就与 5 套主题、朗读语速/重复、跟读录音自评、PWA 安装与断网离线、移动端适配（47 项断言，内含本地 HTTP 静态服务器验证 Service Worker 离线） |
 | `snap-v4.js` | v4.0「光感靛蓝」桌面 / 移动 / 夜染整页截图 |
 | `snap-motion.js` | 动效关键帧截图 |
 | `demo-record.js` | 演示动图录屏脚本（输出 webm 到 `tests/out/demo-raw/`） |
 | `preset.js` | 测试注入脚本，提供 `__CORRECT` 等辅助函数 |
 | `out/` | 运行产物（已忽略，不提交） |
 
-六套回归脚本当前共 **202 条断言，全部通过**（48 + 19 + 39 + 46 + 35 + 15）。
+七套回归脚本当前共 **249 条断言，全部通过**（48 + 19 + 39 + 46 + 35 + 15 + 47）。
 
 ## 运行环境
 
@@ -47,6 +48,7 @@ node tests\motion.js
 node tests\game.js
 node tests\page.js
 node tests\quiz-levels.js
+node tests\features.js
 ```
 
 每条脚本结尾输出 `SUMMARY pass=<n> fail=<n>`，任一行 `FAIL` 会附带失败断言与现场信息。截图输出到 `tests/out/after-v3.0/`、`tests/out/v4-shots/`。

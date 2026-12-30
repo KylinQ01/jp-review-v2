@@ -59,7 +59,7 @@ const at = (y) => 'translate3d(0px,' + y + 'px,0px)';
   check('首页：底块停在「概览」', st.label === '概览' && st.transform === at(6), JSON.stringify(st));
   check('底块具备弹性缓动过渡', /0\.46s/.test(st.transDur), st.transDur);
 
-  /* B. 点击「语法速查」（第 5 项）：底块滑过去 + 页面墨染进入 */
+  /* B. 点击「语法速查」（第 6 项）：底块滑过去 + 页面墨染进入 */
   const before = await page.evaluate(() => {
     const nav = document.querySelector('#nav');
     const items = Array.from(nav.querySelectorAll('.nv'));
@@ -103,7 +103,7 @@ const at = (y) => 'translate3d(0px,' + y + 'px,0px)';
       const v = m[1].split(',').map(Number);
       return Math.round(v.length === 16 ? v[13] : v[5]);
     });
-    if (ty != null && ty > 7 && ty < 173) { midTy = ty; break; }
+    if (ty != null && ty > 7 && ty < 215) { midTy = ty; break; }
     await page.waitForTimeout(20);
   }
   await page.screenshot({ path: path.join(OUT, 'nav-glide-mid.png') });
@@ -121,7 +121,7 @@ const at = (y) => 'translate3d(0px,' + y + 'px,0px)';
     const cs = first ? getComputedStyle(first) : null;
     return { wash: !!document.querySelector('.pg-wash'), op: cs ? cs.opacity : '', filter: cs ? cs.filter : '', focusing: document.activeElement ? document.activeElement.tagName : '' };
   });
-  check('滑到位：底块对齐「语法速查」', st.transform === at(st.target) && st.computedTy === st.target && st.target === 6 + 42 * 4 && !st.moving, st.transform + ' 视觉 y=' + st.computedTy + ' / target ' + st.target);
+  check('滑到位：底块对齐「语法速查」', st.transform === at(st.target) && st.computedTy === st.target && st.target === 6 + 42 * 5 && !st.moving, st.transform + ' 视觉 y=' + st.computedTy + ' / target ' + st.target);
   check('入场结束：内容完全清晰且晕染层已移除', afterMath.op === '1' && /^(none|blur\(0px\))$/.test(afterMath.filter) && !afterMath.wash, JSON.stringify(afterMath));
 
   /* C. 往上点「五十音」：内容从上方落下（data-enter=up / pgRiseUp） */
