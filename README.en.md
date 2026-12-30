@@ -193,7 +193,7 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
   - **Lesson word test**: drawn only from a specific lesson's word list; start from the Quiz page, the lesson page, or roadmap nodes
   - **Weak-point drill**: wrong/right counts per word and lesson are tracked; the highest-error words come first in a dedicated up-to-10-question set
   - **Mistake retry**: pull questions from the mistake notebook, including input questions
-  - **N5 mock exam**: 30 questions / 25-minute countdown, 文字・語彙 15 + 文法・読解 15, answer-sheet jumping, submit confirmation, auto-submit, section scores, wrong-answer explanations, and personal best
+  - **N5 past-paper mock exam**: two complete papers — Dec 2021 real exam (43 questions / 60 minutes / current format) and the official *Official Practice Workbook 2018* N5 paper (67 questions / 75 minutes); real JLPT question types with reading passages, information-retrieval tables, sectioned answer sheet, submit confirmation, auto-submit, per-section scores, wrong-answer explanations, and per-paper / overall personal best
 - **Three word difficulty tiers**: all 240 words are auto-classified into easy 80 / medium 83 / hard 77 by kana length, kanji presence and lesson progression; dictation, spelling, and weak-point drills also follow the selected tier
 - **10 questions per set** (or fewer if the pool is smaller)
 - **Instant grading and context**: correct/wrong state, the right answer, and the source lesson appear immediately
@@ -254,12 +254,15 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 - Each unit shows its progress bar and four lesson nodes: dyed nodes are checked, the recommended lesson pulses, and the next lesson is highlighted
 - Every node links straight to the lesson or starts that lesson's word test
 
-### 12. N5 mock exam
+### 12. N5 past-paper mock exam
 
-- **30 questions / 25-minute countdown**: 文字・語彙 15 (8 readings + 7 meanings) and 文法・読解 15 (8 grammar example meanings + 7 short sentence readings), auto-assembled from existing course data
-- **Exam mode**: selections show no right/wrong feedback; the 30-question answer sheet allows jumping, plus previous/next, arrow keys, and 1–4 option hotkeys
-- **Submission**: manual submission asks for confirmation and shows unanswered count; reaching zero time auto-submits
-- **Result page**: score ring, 60-point pass line, per-section bar breakdown, 30-question overview (click a wrong number to jump to its explanation), full wrong-answer explanations with lesson links, personal best and last 10 records
+- **Two complete papers** (`data/n5_real.js`, both exclude listening):
+  - **Dec 2021 real exam**: current format, 43 questions / 60 minutes — 文字・語彙 21 (readings 7 / orthography 5 / context 6 / paraphrases 3) + 文法・読解 22 (grammar forms 9 / star ordering 4 / passage grammar 4 / short reading 2 / medium reading 2 / information retrieval 1)
+  - **Official Practice Workbook 2018 (Vol. 2)**: older format, 67 questions / 75 minutes — 文字・語彙 35 + 文法・読解 32 (grammar forms 16 / star ordering 5 / passage grammar 5 / short reading 3 / medium reading 2 / information retrieval 1)
+- **Authentic paper layout**: underlined targets preserved, reading passages / emails / memos rendered in full, and shop price tables or transit route tables for information-retrieval tasks; grammar and reading items include Chinese explanations
+- **Exam mode**: selections reveal no right/wrong feedback; the answer sheet is grouped by section (文字・語彙 / 文法・読解) and supports free jumping, previous/next, arrow keys, and 1–4 option hotkeys
+- **Submission**: manual submission asks for confirmation with the unanswered count; the timer auto-submits at the paper's real duration (60 / 75 minutes)
+- **Result page**: score ring, 60-point pass line, separate 文字・語彙 / 文法 / 読解 bars, full question overview (click a wrong number to jump to its explanation), wrong-answer explanations with collapsible source passage, personal best and last 10 records; each paper tracks its own attempts and best score
 
 ### 13. Enhanced read-aloud and shadowing recorder
 
@@ -327,7 +330,8 @@ jp-review-v2/
 │  ├─ lessons1.js          # Lessons 1–6
 │  ├─ lessons2.js          # Lessons 7–12
 │  ├─ lessons3.js          # Lessons 13–18
-│  └─ lessons4.js          # Lessons 19–24
+│  ├─ lessons4.js          # Lessons 19–24
+│  └─ n5_real.js           # N5 past-paper bank: Dec 2021 paper (43 Q) + official 2018 workbook N5 paper (67 Q)
 ├─ assets/
 │  ├─ icon-192.png         # PWA icon
 │  ├─ icon-512.png         # PWA icon (also maskable)
@@ -335,7 +339,8 @@ jp-review-v2/
 │  └─ screens/             # 15 UI screenshots (desktop / mobile / night)
 ├─ docs/                   # Visual direction, UX spec, v2.1–v4.1 changelogs
 ├─ tests/                  # Playwright regression and recording scripts
-├─ start.bat               # Windows one-click local static server
+├─ start.bat               # Windows one-click local static server (no Python needed)
+├─ server.ps1              # Built-in PowerShell static server (loopback only)
 ├─ .gitignore
 ├─ README.md               # Simplified Chinese
 ├─ README.ja.md            # Japanese
@@ -346,19 +351,21 @@ jp-review-v2/
 
 **Option 1 (simplest)**: double-click `index.html` and open it in Chrome / Edge / Firefox / Safari. Learning, quizzes, import/export and more all work offline (due to browser limits, Service Worker offline install and microphone recording need Option 2).
 
-**Option 2**: double-click `start.bat` (Windows). It starts a Python static server at `http://localhost:8765/` and opens your browser:
+**Option 2**: double-click `start.bat` (Windows). It launches a static server with the built-in Windows PowerShell (**no Python and no admin rights required**) at `http://localhost:8765/` and opens your browser:
 
 ```bat
 @echo off
 cd /d "%~dp0"
-start "" http://localhost:8765/
-python -m http.server 8765
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1" -Port 8765
 ```
 
-**Option 3**: any static server, for example:
+Keep that console window open while using the site; closing it stops the server. If port 8765 is already serving this site, double-clicking again just opens the page.
+
+**Option 3**: any static server, for example (with Python or Node.js installed):
 
 ```powershell
 python -m http.server 8765
+# or: npx serve -l 8765
 # open http://localhost:8765/
 ```
 
@@ -366,7 +373,7 @@ python -m http.server 8765
 
 ## Automated verification
 
-`tests/` ships 7 Playwright regression scripts covering flows, navigation, motion, gamification, page structure, word difficulty / per-lesson tests, and the new dictation / weak-point / N5 mock / roadmap / achievements & themes / PWA offline / read-aloud / shadowing features — **249 assertions in total**, all currently passing:
+`tests/` ships 7 Playwright regression scripts covering flows, navigation, motion, gamification, page structure, word difficulty / per-lesson tests, and dictation / weak-point / N5 past-paper mock / roadmap / achievements & themes / PWA offline / read-aloud / shadowing features — **255 assertions in total**, all currently passing:
 
 | Script | Assertions | Coverage |
 | --- | --- | --- |
@@ -376,7 +383,7 @@ python -m http.server 8765
 | `tests/game.js` | 46 | XP, levels, combo, milestones, sound effects and preferences |
 | `tests/page.js` | 35 | Page structure, breakpoints, View Transition fallback path |
 | `tests/quiz-levels.js` | 15 | Easy/medium/hard tier pools and question checks, all 24 lesson word tests and lesson-page entry |
-| `tests/features.js` | 47 | Dictation/spelling input, weak-point drills, N5 mock exam, roadmap, achievements and 5 themes, read-aloud rate/repeats, shadowing recorder, PWA install and offline reload, mobile layout |
+| `tests/features.js` | 53 | Dictation/spelling input, weak-point drills, N5 past-paper mock exam (two papers, source passages, sectioned answer sheet, explanations), roadmap, achievements and 5 themes, read-aloud rate/repeats, shadowing recorder, PWA install and offline reload, mobile layout |
 
 See [`tests/README.md`](tests/README.md) for setup and the demo recording script.
 
@@ -406,6 +413,7 @@ node tests\features.js
 - v4.0 "Luminous Indigo" full UI rewrite: [09](docs/09-changelog-v4.0.md)
 - v4.1 motion enhancements: [10](docs/10-changelog-v4.1.md)
 - v4.2 feature expansion: dictation / Chinese→Japanese spelling, weak-point drills, N5 mock exam, learning roadmap, 14 achievements and 5 theme skins, PWA offline install, read-aloud rate/repeats and playlists, shadowing recorder
+- v4.3 N5 mock exam upgraded to past-paper simulation: two complete papers — Dec 2021 real exam (43 Q / 60 min) and official *Official Practice Workbook 2018* (67 Q / 75 min) with source passages, information-retrieval tables, three-section scores, and per-question explanations; local launcher switched to a zero-dependency PowerShell server (no Python required)
 
 ---
 

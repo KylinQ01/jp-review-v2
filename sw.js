@@ -1,5 +1,5 @@
 /* 蓝染日课 Service Worker：离线缓存 App Shell 与全部课程数据 */
-var CACHE = 'jp-review-v2-v4.2.0';
+var CACHE = 'jp-review-v2-v4.3.0';
 var ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ var ASSETS = [
   './data/lessons2.js',
   './data/lessons3.js',
   './data/lessons4.js',
+  './data/n5_real.js',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];

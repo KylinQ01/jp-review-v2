@@ -127,7 +127,7 @@
       game: { xp: 0, comboBest: 0, dailyBonus: '' },
       /* v4.2 新增：弱项统计 / N5 模拟 / 成就 / 语音增强 */
       weak: { words: {}, lessons: {} },
-      mock: { taken: 0, best: 0, last: 0, history: [] },
+      mock: { taken: 0, best: 0, last: 0, history: [], byPaper: {} },
       stats: { perfect: 0, dictRight: 0, mockBest: 0, recordings: 0 },
       ach: {}
     };
@@ -177,7 +177,8 @@
     var mk = (raw && raw.mock && typeof raw.mock === 'object') ? raw.mock : {};
     s.mock = {
       taken: num0(mk.taken), best: Math.max(0, Math.min(100, +mk.best || 0)), last: Math.max(0, Math.min(100, +mk.last || 0)),
-      history: Array.isArray(mk.history) ? mk.history.filter(function (x) { return x && typeof x === 'object'; }).slice(0, 10) : []
+      history: Array.isArray(mk.history) ? mk.history.filter(function (x) { return x && typeof x === 'object'; }).slice(0, 10) : [],
+      byPaper: (mk.byPaper && typeof mk.byPaper === 'object') ? mk.byPaper : {}
     };
     var st = (raw && raw.stats && typeof raw.stats === 'object') ? raw.stats : {};
     s.stats = { perfect: num0(st.perfect), dictRight: num0(st.dictRight), mockBest: num0(st.mockBest), recordings: num0(st.recordings) };
@@ -2955,11 +2956,25 @@
         '开始专练' + (wl.length ? ' · ' + Math.min(10, wl.length) + ' 题' : '') + '</button>' +
       '</div>';
     var mockBest = +S.mock.best || 0, mockTaken = +S.mock.taken || 0;
-    var mockHTML = '<div class="mock-card">' +
-      '<span class="mock-ico" aria-hidden="true">' + icon('timer') + '</span>' +
-      '<div class="mock-t"><b>N5 模拟考试</b><p>30 题 · 25 分钟倒计时 · 文字語彙 15 题 + 文法読解 15 题。交卷后给分项得分、错题解析与历史最佳。</p>' +
-        '<div class="mock-meta">' + (mockTaken ? '已考 <b class="mono">' + mockTaken + '</b> 次 · 最佳 <b class="mono">' + mockBest + '</b> 分' : '还没有考过 · 满分 100 分，60 分及格') + '</div></div>' +
-      '<button type="button" class="btn primary mock-go" data-act="mock-start">' + icon('play') + (mockTaken ? '再考一次' : '开始考试') + '</button>' +
+    var realPapers = (window.N5_REAL_PAPERS && window.N5_REAL_PAPERS.length) ? window.N5_REAL_PAPERS : [];
+    var byPaper = (S.mock && S.mock.byPaper) || {};
+    var paperButtons = realPapers.map(function (p, pi) {
+      var bp = byPaper[p.id] || {};
+      var secCount = {};
+      p.questions.forEach(function (x) { secCount[x.sec] = (secCount[x.sec] || 0) + 1; });
+      var statTxt = '文字・語彙 ' + (secCount.moji || 0) + ' 题 · 文法 ' + (secCount.bunpo || 0) + ' 题 · 読解 ' + (secCount.dokkai || 0) + ' 题';
+      return '<button type="button" class="mock-paper-btn mock-go" data-act="mock-start" data-paper="' + h(p.id) + '" style="--i:' + pi + '">' +
+        '<span class="mp-top"><b class="mp-badge">' + h(p.badge) + '</b><i class="mp-go">' + (bp.taken ? '再考一次' : '开始考试') + ' →</i></span>' +
+        '<strong>' + h(p.title) + '</strong>' +
+        '<span class="mp-meta">' + p.questions.length + ' 题 · ' + p.minutes + ' 分钟 · ' + statTxt + '</span>' +
+        '<span class="mp-hist">' + (bp.taken ? '已考 <b class="mono">' + bp.taken + '</b> 次 · 最佳 <b class="mono">' + (bp.best || 0) + '</b> 分' : '尚未作答 · 满分 100 分，60 分及格') + '</span>' +
+        '</button>';
+    }).join('');
+    var mockHTML = '<div class="mock-card mock-card-v2">' +
+      '<div class="mock-head"><span class="mock-ico" aria-hidden="true">' + icon('timer') + '</span>' +
+      '<div class="mock-t"><b>N5 真题模拟考试</b><p>两套完整卷：2021.12 真题（43 题 / 60 分钟）与官方公式真题集 2018（67 题 / 75 分钟）。按真实 JLPT 题型出题，不含听力；交卷后给分项得分、错题解析与历史最佳。</p>' +
+        '<div class="mock-meta">' + (mockTaken ? '累计已考 <b class="mono">' + mockTaken + '</b> 次 · 历史最佳 <b class="mono">' + mockBest + '</b> 分' : '还没有考过 · 满分 100 分（答对率换算），60 分及格') + '</div></div></div>' +
+      (paperButtons ? '<div class="mock-papers">' + paperButtons + '</div>' : '<p class="mock-empty">真题题库未加载，请检查 data/n5_real.js。</p>') +
       '</div>';
     var lessonHTML = '<div class="quiz-block lesson-quiz-block">' +
       '<div class="quiz-block-h"><b>每课单词测试</b><span>' + LESSONS.length + ' 课 · 每课 ' + (LESSONS[0] ? LESSONS[0].words.length : 10) + ' 词 · 日→中 / 中→日混合</span></div>' +
@@ -3230,44 +3245,42 @@
     }
   }
 
-  /* ---------- 9.7b N5 模拟考试 ---------- */
-  var MOCK = null, MOCK_TICK = null;
-  var MOCK_MINUTES = 25;
-  function buildMockPaper() {
-    var out = [];
-    var allW = wordList().filter(function (x) { return x.m && x.w; });
-    var kj = allW.filter(function (x) { return /[\u4e00-\u9fff]/.test(x.w) && x.k; });
-    /* 文字・語彙：8 题读音 + 7 题词义 */
-    pick(kj, 8).forEach(function (x) {
-      var poolK = shuffle(kj.filter(function (y) { return y.k !== x.k; }));
-      var cands = [];
-      poolK.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.k) < 0) cands.push(y.k); });
-      var u = new Date().getTime();
-      out.push({ sec: 'moji', q: x.w, sub: '文字・語彙 · 选出正确的读音', ans: x.k, opts: shuffle([x.k].concat(cands)), speak: x.k, kind: 'word', lesson: x.lesson, srcId: x.id });
+  /* ---------- 9.7b N5 真题模拟考试（数据见 data/n5_real.js） ---------- */
+  var MOCK = null, MOCK_TICK = null, MOCK_LAST_PAPER = '';
+  var MOCK_SEC_NAME = { moji: '文字・語彙', bunpo: '文法', dokkai: '読解' };
+  var MOCK_PART_NAME = { moji: '文字・語彙', bunpo: '文法・読解', dokkai: '文法・読解' };
+  function mockPapers() {
+    return (window.N5_REAL_PAPERS && window.N5_REAL_PAPERS.length) ? window.N5_REAL_PAPERS : [];
+  }
+  function mockPaperById(id) {
+    var list = mockPapers();
+    if (!list.length) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+  function buildMockPaper(paperId) {
+    var src = mockPaperById(paperId);
+    if (!src) return null;
+    var qs = (src.questions || []).map(function (q) {
+      var opts = (q.opts || []).map(String);
+      return {
+        sec: q.sec, sub: q.sub || '', q: q.q || '', opts: opts,
+        ans: opts[q.a] != null ? opts[q.a] : '', tip: q.tip || '',
+        passage: (q.pg && src.passages && src.passages[q.pg]) ? src.passages[q.pg] : ''
+      };
     });
-    pick(allW, 7).forEach(function (x) {
-      var poolM = shuffle(allW.filter(function (y) { return y.id !== x.id; }));
-      var cands = [];
-      poolM.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.m) < 0) cands.push(y.m); });
-      out.push({ sec: 'moji', q: x.w, sub: '文字・語彙 · 选出正确的中文意思', ans: x.m, opts: shuffle([x.m].concat(cands)), speak: x.k || x.w, kind: 'word', lesson: x.lesson, srcId: x.id });
-    });
-    /* 文法・読解：8 题语法例句理解 + 7 题短句读解 */
-    var exs = [];
-    LESSONS.forEach(function (l) {
-      l.grammar.forEach(function (g) {
-        g.ex.forEach(function (e) { if (e[1]) exs.push({ jp: e[0], zh: e[1], lesson: l.n }); });
-      });
-    });
-    var chosen = pick(exs, 15);
-    chosen.forEach(function (e, i) {
-      var pool = shuffle(exs.filter(function (y) { return y.zh !== e.zh; }));
-      var cands = [];
-      pool.forEach(function (y) { if (cands.length < 3 && cands.indexOf(y.zh) < 0) cands.push(y.zh); });
-      out.push({
-        sec: 'bunpo', q: e.jp, sub: '文法・読解 · ' + (i < 8 ? '选出与划线语法相符的中文意思' : '这句日文是什么意思？'),
-        ans: e.zh, opts: shuffle([e.zh].concat(cands)), speak: e.jp, kind: 'sent', lesson: e.lesson
-      });
-    });
+    return {
+      id: src.id, short: src.short || src.id, badge: src.badge || '', title: src.title || src.id,
+      desc: src.desc || '', source: src.source || '', minutes: +src.minutes || 60, qs: qs
+    };
+  }
+  function mockPartOf(q) {
+    return q.sec === 'moji' ? { n: 1, name: '文字・語彙' } : { n: 2, name: '文法・読解' };
+  }
+  function mockPartStats(qs) {
+    var out = []; var seen = {};
+    qs.forEach(function (q) { if (!seen[q.sec]) { seen[q.sec] = 1; out.push({ sec: q.sec, total: 0 }); } });
+    out.forEach(function (o) { o.total = qs.filter(function (q) { return q.sec === o.sec; }).length; });
     return out;
   }
   function mockLeft() {
@@ -3292,17 +3305,20 @@
         el.classList.toggle('urgent', left <= 300);
       }
       var bar = document.getElementById('mockTimeBar');
-      if (bar) bar.style.width = Math.max(0, Math.min(100, left / (MOCK_MINUTES * 60) * 100)) + '%';
+      if (bar) bar.style.width = Math.max(0, Math.min(100, left / (MOCK.paper.minutes * 60) * 100)) + '%';
       if (left <= 0) submitMock(true);
     }, 500);
   }
-  function startMock() {
-    var paper = [];
-    try { paper = buildMockPaper(); } catch (e) { paper = []; }
-    if (paper.length < 30) { toast('题库不足，暂时无法组卷'); return; }
+  function startMock(paperId) {
+    var list = mockPapers();
+    var id = paperId || MOCK_LAST_PAPER || (list[0] && list[0].id);
+    var paper = null;
+    try { paper = buildMockPaper(id); } catch (e) { paper = null; }
+    if (!paper || !paper.qs.length) { toast('真题题库未加载，暂时无法组卷'); return; }
+    MOCK_LAST_PAPER = paper.id;
     MOCK = {
-      qs: paper.slice(0, 30), idx: 0, answers: {}, deadline: Date.now() + MOCK_MINUTES * 60 * 1000,
-      started: Date.now(), done: false, score: 0, right: 0, secStats: null, results: null
+      paper: paper, qs: paper.qs, idx: 0, answers: {}, deadline: Date.now() + paper.minutes * 60 * 1000,
+      started: Date.now(), done: false, score: 0, right: 0, secStats: null, results: null, auto: false
     };
     go('#/mock/session');
   }
@@ -3311,55 +3327,66 @@
     if (MOCK && !MOCK.done) MOCK = null;
   }
   function mockPartInfo(q) {
-    return q.sec === 'moji' ? { n: 1, name: '文字・語彙', total: 15, idxIn: 0 } : { n: 2, name: '文法・読解', total: 15, idxIn: 0 };
+    var p = mockPartOf(q);
+    var same = MOCK.qs.filter(function (x) { return mockPartOf(x).n === p.n; });
+    return { n: p.n, name: p.name, total: same.length, idxIn: same.indexOf(q) + 1 };
   }
   function renderMockSession() {
     if (!MOCK || MOCK.done) { go('#/quiz'); return; }
     var q = MOCK.qs[MOCK.idx];
     if (!q) { go('#/quiz'); return; }
     var ans = MOCK.answers[MOCK.idx];
+    var total = MOCK.qs.length;
     var answeredCount = Object.keys(MOCK.answers).length;
     var left = mockLeft();
-    var part = q.sec === 'moji' ? 1 : 2;
-    var partName = part === 1 ? '文字・語彙' : '文法・読解';
-    var inPart = MOCK.idx < 15 ? MOCK.idx + 1 : MOCK.idx - 14;
-    var sheet = MOCK.qs.map(function (x, i) {
-      var cls = (i === MOCK.idx ? ' cur' : '') + (MOCK.answers[i] != null ? ' done' : '') + (x.sec !== q.sec ? ' other' : '');
-      return '<button type="button" class="mock-no' + cls + '" data-act="mock-jump" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 题">' + (i + 1) + '</button>';
+    var part = mockPartInfo(q);
+    var groups = [];
+    MOCK.qs.forEach(function (x, i) {
+      var pt = mockPartOf(x);
+      var g = groups[groups.length - 1];
+      if (!g || g.n !== pt.n) { g = { n: pt.n, name: pt.name, items: [] }; groups.push(g); }
+      g.items.push({ q: x, i: i });
+    });
+    var sheet = groups.map(function (g) {
+      var btns = g.items.map(function (it) {
+        var cls = (it.i === MOCK.idx ? ' cur' : '') + (MOCK.answers[it.i] != null ? ' done' : '') + (it.q.sec !== q.sec ? ' other' : '');
+        return '<button type="button" class="mock-no' + cls + '" data-act="mock-jump" data-i="' + it.i + '" aria-label="第 ' + (it.i + 1) + ' 题">' + (it.i + 1) + '</button>';
+      }).join('');
+      return '<div class="mock-sheet-sec"><span>' + g.n + ' · ' + g.name + '</span><em>' + g.items.length + ' 题</em></div><div class="mock-sheet-g">' + btns + '</div>';
     }).join('');
     var opts = q.opts.map(function (o, oi) {
       var on = ans === o;
       return '<button type="button" class="opt mock-opt' + (on ? ' picked' : '') + '" style="--i:' + oi + '" data-act="mock-opt" data-v="' + h(o) + '" aria-pressed="' + on + '">' +
-        '<span class="opt-k">' + 'ABCD'[oi] + '</span><span class="opt-v">' + h(o) + '</span>' +
+        '<span class="opt-k">' + '1234'[oi] + '</span><span class="opt-v">' + h(o) + '</span>' +
         (on ? '<span class="opt-ok" aria-hidden="true">' + CHECK_SVG + '</span>' : '') + '</button>';
     }).join('');
     setView('<div class="pg pg-mock">' +
       '<div class="mock-top">' +
-        '<div><span class="mock-kicker">N5 模拟考试</span><h1 class="h1" data-focus>第 ' + (MOCK.idx + 1) + ' / 30 题</h1></div>' +
+        '<div><span class="mock-kicker">' + h(MOCK.paper.badge || 'N5 真题') + ' · 真题模拟</span><h1 class="h1" data-focus>第 ' + (MOCK.idx + 1) + ' / ' + total + ' 题</h1></div>' +
         '<div class="mock-clock" id="mockTimer" role="timer" aria-label="剩余时间">' + mockClock(left) + '</div>' +
       '</div>' +
-      '<div class="mock-timebar" aria-hidden="true"><i id="mockTimeBar" style="width:' + Math.max(0, Math.min(100, left / (MOCK_MINUTES * 60) * 100)) + '%"></i></div>' +
+      '<div class="mock-timebar" aria-hidden="true"><i id="mockTimeBar" style="width:' + Math.max(0, Math.min(100, left / (MOCK.paper.minutes * 60) * 100)) + '%"></i></div>' +
+      '<div class="mock-paper-bar"><b>' + h(MOCK.paper.title) + '</b><span>限时 ' + MOCK.paper.minutes + ' 分钟 · 共 ' + total + ' 题 · 不含听力</span></div>' +
       '<div class="mock-layout">' +
         '<div class="mock-main">' +
-          '<div class="mock-part"><span class="mock-part-n">' + part + '</span><b>' + partName + '</b><span>第 ' + inPart + ' / 15 题</span><em>已答 ' + answeredCount + ' / 30</em></div>' +
+          '<div class="mock-part"><span class="mock-part-n">' + part.n + '</span><b>' + part.name + '</b><span>第 ' + part.idxIn + ' / ' + part.total + ' 题</span><em>已答 ' + answeredCount + ' / ' + total + '</em></div>' +
           '<div class="qz-card mock-qz">' +
             '<p class="qz-sub">' + h(q.sub) + '</p>' +
-            (q.kind === 'word'
-              ? '<div class="qz-stem">' + h(q.q) + (q.speak ? '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button>' : '') + '</div>'
-              : '<div class="qz-stem mock-sent">' + h(q.q) + '<button type="button" class="spk qz-inline-spk" data-act="speak" data-text="' + h(q.speak) + '" aria-label="朗读">' + SPK_SVG + '</button></div>') +
+            (q.passage ? '<div class="mock-passage">' + q.passage + '</div>' : '') +
+            '<div class="qz-stem mock-sent">' + q.q + '</div>' +
             '<div class="qz-opts">' + opts + '</div>' +
             '<div class="mock-foot">' +
               '<button type="button" class="btn ghost" data-act="mock-prev"' + (MOCK.idx <= 0 ? ' disabled' : '') + '>上一题</button>' +
-              (MOCK.idx >= 29
+              (MOCK.idx >= total - 1
                 ? '<button type="button" class="btn accent" data-act="mock-submit">交卷</button>'
                 : '<button type="button" class="btn primary" data-act="mock-next">下一题</button>') +
             '</div>' +
           '</div>' +
-          '<div class="mock-tip">考试模式不显示对错，交卷后统一评分与解析。倒计时结束会自动交卷。</div>' +
+          '<div class="mock-tip">本卷共 ' + total + ' 题 · 满分 100 分（答对率换算）· 限时 ' + MOCK.paper.minutes + ' 分钟。考试模式不显示对错，交卷后统一评分与解析；倒计时结束会自动交卷。</div>' +
         '</div>' +
         '<aside class="mock-side" aria-label="答题卡">' +
-          '<div class="mock-sheet-h"><b>答题卡</b><span>' + answeredCount + ' / 30</span></div>' +
-          '<div class="mock-sheet-g">' + sheet + '</div>' +
+          '<div class="mock-sheet-h"><b>答题卡</b><span>' + answeredCount + ' / ' + total + '</span></div>' +
+          '<div class="mock-sheet-scroll">' + sheet + '</div>' +
           '<div class="mock-sheet-k"><i class="cur"></i>当前<i class="done"></i>已答<i></i>未答</div>' +
           '<button type="button" class="btn accent mock-submit-all" data-act="mock-submit">交卷</button>' +
           '<button type="button" class="btn quiet" data-act="mock-quit">退出考试</button>' +
@@ -3367,17 +3394,16 @@
       '</div>' +
       '</div>');
     startMockTick();
-    live('第 ' + (MOCK.idx + 1) + ' 题，' + partName);
+    live('第 ' + (MOCK.idx + 1) + ' 题，第 ' + part.n + ' 部分 ' + part.name);
   }
   function pickMockOpt(v) {
     if (!MOCK || MOCK.done) return;
     MOCK.answers[MOCK.idx] = v;
-    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     renderMockSession();
   }
   function mockNav(d) {
     if (!MOCK || MOCK.done) return;
-    var ni = Math.max(0, Math.min(29, MOCK.idx + d));
+    var ni = Math.max(0, Math.min(MOCK.qs.length - 1, MOCK.idx + d));
     if (ni === MOCK.idx) return;
     MOCK.idx = ni;
     renderMockSession();
@@ -3385,10 +3411,11 @@
   }
   function askMockSubmit() {
     if (!MOCK || MOCK.done) return;
-    var blank = 30 - Object.keys(MOCK.answers).length;
+    var total = MOCK.qs.length;
+    var blank = total - Object.keys(MOCK.answers).length;
     dialog({
       title: '确认交卷？',
-      body: blank > 0 ? ('还有 ' + blank + ' 题没有作答，交卷后按已答题目计分，不能再修改。') : '30 题已全部作答，交卷后立即出分并保存成绩。',
+      body: blank > 0 ? ('还有 ' + blank + ' 题没有作答，交卷后按已答题目计分，不能再修改。') : (total + ' 题已全部作答，交卷后立即出分并保存成绩。'),
       ok: '交卷',
       onOk: function () { submitMock(false); }
     });
@@ -3396,7 +3423,8 @@
   function submitMock(auto) {
     if (!MOCK || MOCK.done) return;
     stopMockTick();
-    var stats = { moji: { right: 0, total: 15 }, bunpo: { right: 0, total: 15 } };
+    var stats = {};
+    mockPartStats(MOCK.qs).forEach(function (s) { stats[s.sec] = { right: 0, total: s.total }; });
     var right = 0, results = [];
     MOCK.qs.forEach(function (q, i) {
       var pickV = MOCK.answers[i];
@@ -3407,13 +3435,18 @@
     var score = Math.round(right / MOCK.qs.length * 100);
     MOCK.done = true; MOCK.right = right; MOCK.score = score; MOCK.results = results; MOCK.secStats = stats;
     MOCK.auto = !!auto;
+    var pid = MOCK.paper.id;
     S.mock.taken = (+S.mock.taken || 0) + 1;
     S.mock.last = score;
     S.mock.best = Math.max(+S.mock.best || 0, score);
     S.stats.mockBest = Math.max(+S.stats.mockBest || 0, score);
-    S.mock.history = ([{ score: score, right: right, ts: Date.now(), used: Math.max(0, Math.round((Date.now() - MOCK.started) / 1000)) }]).concat(S.mock.history || []).slice(0, 10);
+    if (!S.mock.byPaper || typeof S.mock.byPaper !== 'object') S.mock.byPaper = {};
+    var bp = S.mock.byPaper[pid] || { taken: 0, best: 0, last: 0 };
+    bp.taken = (+bp.taken || 0) + 1; bp.last = score; bp.best = Math.max(+bp.best || 0, score);
+    S.mock.byPaper[pid] = bp;
+    S.mock.history = ([{ score: score, right: right, total: MOCK.qs.length, paper: pid, title: MOCK.paper.short, ts: Date.now(), used: Math.max(0, Math.round((Date.now() - MOCK.started) / 1000)) }]).concat(S.mock.history || []).slice(0, 10);
     S.daily.quizzes = (+S.daily.quizzes || 0) + 1;
-    grantXP(score >= 80 ? 80 : (score >= 60 ? 50 : 30), 'N5 模拟考试 ' + score + ' 分');
+    grantXP(score >= 80 ? 80 : (score >= 60 ? 50 : 30), 'N5 真题 ' + MOCK.paper.short + ' ' + score + ' 分');
     save();
     try { sfx(score >= 60 ? 'finish' : 'bad'); } catch (e) {}
     if (score >= 60) { try { fxRain(score >= 80 ? 110 : 60); } catch (e) {} }
@@ -3422,7 +3455,7 @@
   }
   function renderMockResult() {
     if (!MOCK || !MOCK.done) { go('#/quiz'); return; }
-    var r = MOCK; var score = r.score;
+    var r = MOCK; var score = r.score; var total = r.qs.length;
     var pass = score >= 60, great = score >= 80;
     var verdict = great ? '優秀 · 优先准备正式报名了' : (pass ? '合格圈 · 继续补弱项' : '还差一点 · 回课程补基础');
     var grid = r.qs.map(function (q, i) {
@@ -3435,35 +3468,37 @@
       ? '<div class="wlist mock-wlist"><h2 class="wlist-h">错题解析 · ' + wrong.length + '</h2>' + wrong.map(function (it, wi) {
           var q = it.q;
           var your = r.results[it.i].picked;
-          var link = q.lesson ? { href: '#/lesson/' + q.lesson, label: '第 ' + q.lesson + ' 课' } : null;
           return '<div class="wl mock-wl" style="--i:' + wi + '" id="mockRev' + it.i + '">' +
-            '<span class="wl-t"><span class="wl-q">' + h(it.i + 1) + '. ' + h(q.q) + '</span>' +
+            (q.passage ? '<details class="mock-wl-pg"><summary>展开原文 / 资料</summary><div class="mock-passage">' + q.passage + '</div></details>' : '') +
+            '<span class="wl-t"><span class="wl-q">' + (it.i + 1) + '. ' + q.q + '</span>' +
             '<span class="wl-a">你的答案：' + h(your || '未作答') + ' · 正确答案：' + h(q.ans) + '</span>' +
-            '<span class="wl-x">' + h(q.sub) + (q.kind === 'word' ? ' · 读音 ' + h(q.speak || '') : '') + '</span></span>' +
-            (link ? '<a class="wl-go" href="' + link.href + '">' + h(link.label) + ' →</a>' : '') +
-            '</div>';
+            (q.tip ? '<span class="wl-x mock-wl-tip">解析：' + h(q.tip) + '</span>' : '<span class="wl-x">' + h(q.sub) + '</span>') + '</span></div>';
         }).join('') + '</div>'
-      : '<p class="mock-perfect">全卷 30 题全部答对，没有错题解析。</p>';
+      : '<p class="mock-perfect">全卷 ' + total + ' 题全部答对，没有错题解析。</p>';
     var secRow = function (label, obj) {
       return '<div class="mock-sec-row"><span>' + label + '</span><div class="mock-sec-bar"><i style="width:' + Math.round(obj.right / obj.total * 100) + '%"></i></div><b class="mono">' + obj.right + ' / ' + obj.total + '</b></div>';
     };
+    var secsHTML = ['moji', 'bunpo', 'dokkai'].map(function (k) {
+      return r.secStats[k] ? secRow(MOCK_SEC_NAME[k], r.secStats[k]) : '';
+    }).join('');
     setView('<div class="pg pg-mock-result">' +
-      '<h1 class="h1" data-focus>N5 模拟成绩</h1>' +
+      '<h1 class="h1" data-focus>N5 真题模拟成绩</h1>' +
+      '<p class="mock-paper-name">' + h(r.paper.title) + ' · 不含听力</p>' +
       (r.auto ? '<p class="mock-auto">时间到，已自动交卷。</p>' : '') +
       '<div class="qdone mock-done">' +
         '<div style="position:relative">' + ring(score, '得分', true) + (pass ? seal(great ? '秀' : '合', 'seal seal-lg seal-ring seal--drop') : '') + '</div>' +
         '<p class="mock-verdict' + (pass ? ' pass' : '') + '"><b>' + score + '</b> 分 · ' + h(verdict) + '</p>' +
-        '<p class="res-line">答对 ' + r.right + ' / 30 题 · ' + (pass ? '达到 60 分及格线' : '未到 60 分及格线') + ' · 历史最佳 ' + (+S.mock.best || 0) + ' 分</p>' +
-        '<div class="mock-secs">' + secRow('文字・語彙', r.secStats.moji) + secRow('文法・読解', r.secStats.bunpo) + '</div>' +
+        '<p class="res-line">答对 ' + r.right + ' / ' + total + ' 题 · ' + (pass ? '达到 60 分及格线' : '未到 60 分及格线') + ' · 历史最佳 ' + (+S.mock.best || 0) + ' 分</p>' +
+        '<div class="mock-secs">' + secsHTML + '</div>' +
         '<div class="mock-res-grid">' + grid + '</div>' +
         wrongHTML +
         '<div class="res-acts">' +
-          '<button type="button" class="btn accent" data-act="mock-start">再考一次</button>' +
-          '<a class="btn ghost" href="#/quiz">回测验页</a>' +
+          '<button type="button" class="btn accent" data-act="mock-start" data-paper="' + h(r.paper.id) + '">再考一次</button>' +
+          '<a class="btn ghost" href="#/quiz">换一套试卷</a>' +
         '</div>' +
       '</div></div>');
     animateRings();
-    live('模拟考试成绩 ' + score + ' 分，答对 ' + r.right + ' 题');
+    live('模拟考试成绩 ' + score + ' 分，答对 ' + r.right + ' 题，共 ' + total + ' 题');
     if (pass) {
       var sealEl = document.querySelector('.mock-done .seal');
       if (sealEl) burstFrom(sealEl, 12);
@@ -4130,7 +4165,7 @@
         return;
       }
       case 'mock-start':
-        startMock();
+        startMock(el.getAttribute('data-paper') || '');
         return;
       case 'mock-opt':
         pickMockOpt(el.getAttribute('data-v'));
@@ -4142,7 +4177,7 @@
         mockNav(1);
         return;
       case 'mock-jump':
-        if (MOCK && !MOCK.done) { MOCK.idx = Math.max(0, Math.min(29, parseInt(el.getAttribute('data-i'), 10) || 0)); renderMockSession(); focusHeading(); }
+        if (MOCK && !MOCK.done) { MOCK.idx = Math.max(0, Math.min(MOCK.qs.length - 1, parseInt(el.getAttribute('data-i'), 10) || 0)); renderMockSession(); focusHeading(); }
         return;
       case 'mock-submit':
         askMockSubmit();

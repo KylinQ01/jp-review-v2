@@ -151,7 +151,7 @@ function check(name, cond, extra) {
     opts: document.querySelectorAll('.mock-opt').length,
     part: (document.querySelector('.pg-mock') || {}).className || ''
   }));
-  check('N5 模拟考试：30 题答题卡 + 倒计时 + 选项', mock0.hash === '#/mock/session' && mock0.no === 30 && /^\d{2}:\d{2}$/.test(mock0.timer) && mock0.opts === 4 && /pg-mock/.test(mock0.part), JSON.stringify(mock0));
+  check('N5 真题模拟：2021.12 卷 43 题答题卡 + 60 分钟倒计时 + 4 选项', mock0.hash === '#/mock/session' && mock0.no === 43 && /^(60|59):\d{2}$/.test(mock0.timer) && mock0.opts === 4 && /pg-mock/.test(mock0.part), JSON.stringify(mock0));
   await page.screenshot({ path: path.join(OUT, 'mock-session.png'), fullPage: true });
   await page.click('.mock-opt');
   await page.waitForTimeout(250);
@@ -161,21 +161,25 @@ function check(name, cond, extra) {
   await page.waitForTimeout(300);
   const jumped = await page.evaluate(() => (document.querySelector('.mock-no.cur') || {}).textContent);
   check('下一题按钮切到第 2 题', jumped === '2', String(jumped));
-  await page.click('.mock-no[data-i="14"]');
+  await page.click('.mock-no[data-i="20"]');
   await page.waitForTimeout(300);
   const part2 = await page.evaluate(() => ({
     text: (document.querySelector('.mock-part') || {}).textContent.replace(/\s+/g, ' '),
     head: (document.querySelector('.pg-mock .h1') || {}).textContent
   }));
-  check('答题卡可跳转到第 15 题（文字・語彙末题）', /第 15 \/ 30 题/.test(part2.head) && /文字・語彙/.test(part2.text), part2.head + ' | ' + part2.text);
-  await page.click('.mock-no[data-i="15"]');
+  check('答题卡可跳转到第 21 题（文字・語彙末题）', /第 21 \/ 43 题/.test(part2.head) && /文字・語彙/.test(part2.text) && /第 21 \/ 21 题/.test(part2.text), part2.head + ' | ' + part2.text);
+  await page.click('.mock-no[data-i="34"]');
+  await page.waitForTimeout(300);
+  const passage1 = await page.evaluate(() => ({ pass: (document.querySelector('.mock-passage') || {}).textContent || '', sub: (document.querySelector('.qz-sub') || {}).textContent || '' }));
+  check('2021.12 文法文章题渲染阅读原文', /サンホさん/.test(passage1.pass) && /文章语法/.test(passage1.sub), JSON.stringify(passage1).slice(0, 120));
+  await page.click('.mock-no[data-i="21"]');
   await page.waitForTimeout(300);
   const part2b = await page.evaluate(() => (document.querySelector('.mock-part') || {}).textContent.replace(/\s+/g, ' '));
-  check('第 16 题进入文法・読解部分', /文法・読解/.test(part2b) && /第 1 \/ 15 题/.test(part2b), part2b);
+  check('第 22 题进入文法・読解部分', /文法・読解/.test(part2b) && /第 1 \/ 22 题/.test(part2b), part2b);
   await page.click('.mock-submit-all');
   await page.waitForTimeout(300);
   const dlg = await page.evaluate(() => ({ open: !!document.querySelector('.dlg'), body: (document.querySelector('.dlg-b') || {}).textContent || '' }));
-  check('交卷先弹出确认框并提示未答题数', dlg.open && /28 题没有作答|28 题未作答|没有作答/.test(dlg.body), dlg.body);
+  check('交卷先弹出确认框并提示未答题数', dlg.open && /42 题没有作答/.test(dlg.body), dlg.body);
   await page.click('.dlg [data-dlg="ok"]');
   await page.waitForTimeout(750);
   const mockRes = await page.evaluate(() => {
@@ -185,12 +189,39 @@ function check(name, cond, extra) {
       resNo: document.querySelectorAll('.mock-res-no').length,
       secs: document.querySelectorAll('.mock-sec-row').length,
       verdict: (document.querySelector('.mock-verdict') || {}).textContent || '',
+      paper: (document.querySelector('.mock-paper-name') || {}).textContent || '',
+      tips: document.querySelectorAll('.mock-wl-tip').length,
+      byPaper: s.mock && s.mock.byPaper && s.mock.byPaper['2021-12'],
       best: s.mock && s.mock.best, taken: s.mock && s.mock.taken, hist: s.mock && s.mock.history ? s.mock.history.length : 0
     };
   });
-  check('模拟考试成绩页展示得分、分项与 30 题结果', mockRes.hash === '#/mock/result' && mockRes.resNo === 30 && mockRes.secs === 2 && /分/.test(mockRes.verdict), mockRes.verdict);
+  check('真题成绩页展示得分、三科分项与 43 题结果', mockRes.hash === '#/mock/result' && mockRes.resNo === 43 && mockRes.secs === 3 && /分/.test(mockRes.verdict) && /2021年12月/.test(mockRes.paper), mockRes.verdict + ' | ' + mockRes.paper);
+  check('真题错题解析带解析文字并写入单卷最佳', mockRes.tips >= 40 && mockRes.byPaper && mockRes.byPaper.taken === 1 && mockRes.byPaper.best === mockRes.best, JSON.stringify({ tips: mockRes.tips, byPaper: mockRes.byPaper }));
   check('模拟考试成绩写入存档与历史', mockRes.taken === 1 && typeof mockRes.best === 'number' && mockRes.hist === 1, JSON.stringify({ best: mockRes.best, taken: mockRes.taken }));
   await page.screenshot({ path: path.join(OUT, 'mock-result.png'), fullPage: true });
+
+  // 2018 官方公式真题集：67 题 / 75 分钟 / 読解原文
+  await page.evaluate(() => { location.hash = '#/quiz'; });
+  await page.waitForTimeout(550);
+  const paperBtns = await page.evaluate(() => Array.from(document.querySelectorAll('.mock-go')).map(b => ({ id: b.getAttribute('data-paper'), text: b.textContent.replace(/\s+/g, ' ') })));
+  check('测验页列出两套真题卷与各自战绩', paperBtns.length === 2 && paperBtns[0].id === '2021-12' && paperBtns[1].id === '2018-official' && /已考 1 次/.test(paperBtns[0].text) && /尚未作答/.test(paperBtns[1].text), JSON.stringify(paperBtns).slice(0, 260));
+  await page.click('.mock-go[data-paper="2018-official"]');
+  await page.waitForTimeout(650);
+  const mockB = await page.evaluate(() => ({ hash: location.hash, no: document.querySelectorAll('.mock-no').length, sheetSecs: document.querySelectorAll('.mock-sheet-sec').length, timer: (document.getElementById('mockTimer') || {}).textContent || '', bar: (document.querySelector('.mock-paper-bar') || {}).textContent || '' }));
+  check('2018 官方卷：67 题答题卡 + 75 分钟倒计时 + 分科答题卡', mockB.hash === '#/mock/session' && mockB.no === 67 && mockB.sheetSecs === 2 && /^(75|74):\d{2}$/.test(mockB.timer) && /真题集 2018/.test(mockB.bar), JSON.stringify(mockB));
+  await page.click('.mock-no[data-i="34"]');
+  await page.waitForTimeout(280);
+  const partB1 = await page.evaluate(() => (document.querySelector('.mock-part') || {}).textContent.replace(/\s+/g, ' '));
+  await page.click('.mock-no[data-i="35"]');
+  await page.waitForTimeout(280);
+  const partB2 = await page.evaluate(() => (document.querySelector('.mock-part') || {}).textContent.replace(/\s+/g, ' '));
+  check('2018 官方卷：第 35 题后由文字・語彙切到文法・読解 1 / 32', /第 35 \/ 35 题/.test(partB1) && /文法・読解/.test(partB2) && /第 1 \/ 32 题/.test(partB2), partB1 + ' | ' + partB2);
+  await page.click('.mock-no[data-i="61"]');
+  await page.waitForTimeout(280);
+  const readB = await page.evaluate(() => ({ pass: (document.querySelector('.mock-passage') || {}).textContent || '', sub: (document.querySelector('.qz-sub') || {}).textContent || '', stem: (document.querySelector('.mock-sent') || {}).textContent || '' }));
+  check('2018 官方卷：短文阅读渲染原文与题干', /なにも 食べませんでした/.test(readB.pass) && /短文理解/.test(readB.sub) && /何を 食べましたか/.test(readB.stem), JSON.stringify(readB).slice(0, 140));
+  await page.click('[data-act="mock-quit"]');
+  await page.waitForTimeout(400);
 
   // ---------- 11 · 学习路线图 ----------
   await page.evaluate(() => { location.hash = '#/roadmap'; });
@@ -481,7 +512,7 @@ function check(name, cond, extra) {
     qz: !!document.querySelector('.mock-qz'), sheet: document.querySelectorAll('.mock-no').length,
     timer: !!document.getElementById('mockTimer')
   }));
-  check('移动端模拟考试排版正常且无横向溢出', mMock.qz && mMock.sheet === 30 && mMock.timer && mMock.sw <= mMock.iw + 1, JSON.stringify(mMock));
+  check('移动端模拟考试排版正常且无横向溢出', mMock.qz && mMock.sheet === 43 && mMock.timer && mMock.sw <= mMock.iw + 1, JSON.stringify(mMock));
   await mp.screenshot({ path: path.join(OUT, 'mobile-mock.png'), fullPage: true });
   check('移动端新流程无脚本错误', merrs.length === 0, merrs.slice(0, 2).join(' | '));
   await mctx.close();

@@ -1993,6 +1993,23 @@ html.theme-anim body,html.theme-anim .side,html.theme-anim .topbar,html.theme-an
 .mock-meta b{display:inline;font-size:13px;color:var(--ind-600)}
 .mock-go{display:inline-flex;align-items:center;gap:7px;flex:none}
 .mock-go svg{width:16px;height:16px}
+/* v4.3 真题模拟卷选择 */
+.mock-card-v2{display:block;padding:22px 24px}
+.mock-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.mock-empty{margin:14px 0 0;font-size:13px;color:var(--rose-600)}
+.mock-papers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;position:relative;z-index:1}
+.mock-paper-btn.mock-go{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;text-align:left;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;box-shadow:var(--sh-1);transition:transform .2s var(--e-out),border-color .2s,box-shadow .2s;animation:mockPaperIn .45s var(--e-out) both;animation-delay:calc(var(--i,0) * 80ms)}
+@keyframes mockPaperIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.mock-paper-btn.mock-go:hover{transform:translateY(-3px);border-color:var(--ind-300);box-shadow:var(--sh-2),0 0 0 3px var(--ind-50)}
+.mock-paper-btn.mock-go:focus-visible{outline:2px solid var(--ind-500);outline-offset:2px}
+.mock-paper-btn .mp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mock-paper-btn .mp-badge{font-size:11px;font-weight:800;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:var(--ind-50);color:var(--ind-700);border:1px solid var(--ind-100)}
+.mock-paper-btn .mp-go{font-style:normal;font-size:12.5px;font-weight:700;color:var(--ind-600);white-space:nowrap}
+.mock-paper-btn strong{font-size:15.5px;line-height:1.45;color:var(--ink-900);letter-spacing:.01em}
+.mock-paper-btn .mp-meta{font-size:12px;color:var(--ink-500);line-height:1.55}
+.mock-paper-btn .mp-hist{font-size:12px;color:var(--ink-400);padding-top:8px;border-top:1px dashed var(--line)}
+.mock-paper-btn .mp-hist b{color:var(--ind-600);font-size:12.5px}
+@media (max-width:767px){.mock-papers{grid-template-columns:1fr}.mock-card-v2{padding:16px}}
 
 /* N5 模拟考试 */
 .pg-mock{max-width:1080px}
@@ -2032,6 +2049,47 @@ html.theme-anim body,html.theme-anim .side,html.theme-anim .topbar,html.theme-an
 .mock-sheet-k i.done{background:var(--ind-100);border-color:var(--ind-300)}
 .mock-sheet-k i{margin-left:4px}
 .mock-side .btn{width:100%;margin-top:8px}
+/* v4.3 真题卷面：卷头、阅读原文、信息检索表、错题原文折叠 */
+.mock-paper-bar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:-8px 0 16px;padding:10px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;color:var(--ink-500)}
+.mock-paper-bar b{font-size:13px;color:var(--ink-800)}
+.mock-sheet-scroll{max-height:min(52vh,460px);overflow:auto;padding-right:2px;scrollbar-width:thin}
+.mock-sheet-sec{display:flex;justify-content:space-between;align-items:center;margin:10px 0 7px;font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--ink-500)}
+.mock-sheet-sec:first-child{margin-top:0}
+.mock-sheet-sec em{font-style:normal;font-weight:500;font-family:var(--font-mono);color:var(--ink-400);font-size:11px}
+.mock-passage{margin:12px 0 16px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);font-size:15.5px;line-height:2;color:var(--ink-800);max-height:min(48vh,430px);overflow:auto;scrollbar-width:thin}
+.mock-passage p{margin:0 0 10px}
+.mock-passage p:last-child{margin-bottom:0}
+.mock-passage b{color:var(--ink-900);font-size:14.5px}
+.mock-passage hr{border:none;border-top:1px dashed var(--line-2);margin:14px 0}
+.mock-passage mark{display:inline-block;padding:0 7px;margin:0 1px;border-radius:7px;background:var(--ind-50);border:1px solid var(--ind-200);color:var(--ind-700);font-family:var(--font-mono);font-size:.86em;font-weight:700;line-height:1.6;vertical-align:baseline}
+.mock-letter{margin:10px 0 0;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:15px;line-height:1.9}
+.mock-letter p{margin:0 0 8px}
+.mock-letter p:last-child{margin-bottom:0}
+.mock-letter .rl{text-align:right}
+.mock-info{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;font-size:14px;line-height:1.7}
+.mock-info .mi-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 14px;background:var(--ind-50);border-bottom:1px solid var(--line)}
+.mock-info .mi-h b{font-size:15px;color:var(--ink-900)}
+.mock-info .mi-h span{font-size:11.5px;color:var(--ink-500)}
+.mock-info .mi-sub{padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--ind-700);border-bottom:1px solid var(--line)}
+.mi-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.6}
+.mi-table th,.mi-table td{border:1px solid var(--line);padding:8px 9px;text-align:center;vertical-align:middle}
+.mi-table th{background:var(--surface-2);color:var(--ink-800);font-weight:700}
+.mi-route th,.mi-route td{text-align:left}
+.mi-route td:first-child,.mi-route td:nth-child(2),.mi-route td:nth-child(3){white-space:nowrap;font-family:var(--font-mono);font-weight:700;color:var(--ind-700)}
+.mi-note{margin:0;padding:10px 14px;font-size:12.5px;color:var(--ink-700);border-top:1px dashed var(--line);background:var(--ind-50)}
+.mock-paper-name{margin:4px 0 10px;font-size:13px;color:var(--ink-500);text-align:center}
+.mock-wlist .mock-wl{align-items:stretch;flex-direction:column;gap:6px}
+.mock-wlist .wl-t{gap:4px}
+.mock-wlist .wl-q{font-size:14px;line-height:1.7;white-space:normal;word-break:break-word}
+.mock-wlist .wl-q u{text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:var(--ind-500)}
+.mock-wl-pg{margin:0 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:6px 10px}
+.mock-wl-pg summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ind-600);list-style:none;display:flex;align-items:center;gap:6px}
+.mock-wl-pg summary::-webkit-details-marker{display:none}
+.mock-wl-pg summary::before{content:"▸";transition:transform .2s}
+.mock-wl-pg[open] summary::before{transform:rotate(90deg)}
+.mock-wl-pg .mock-passage{margin:8px 0 2px;font-size:13.5px;max-height:260px}
+.mock-wl-tip{color:var(--ink-500);line-height:1.65}
+@media (max-width:767px){.mock-sheet-scroll{max-height:360px}.mock-passage{font-size:14.5px;padding:12px 13px;max-height:44vh}.mock-paper-bar{margin-top:-4px}}
 .mock-res-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin:18px 0}
 .mock-res-no{height:36px;border-radius:10px;border:none;font-family:var(--font-mono);font-size:12px;font-weight:700;cursor:pointer;transition:transform .15s}
 .mock-res-no:hover{transform:translateY(-2px)}
