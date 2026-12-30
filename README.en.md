@@ -183,11 +183,12 @@ See the [large image at the top](#what-is-this). It shows the full page-open seq
 - **7 question types**:
   1. **Kana recognition**: see a kana, choose its romaji
   2. **Sound → kana**: hear a sound, choose the right kana from four options
-  3. **Word JP → ZH**: see a Japanese word, choose the Chinese meaning
-  4. **Word ZH → JP**: see Chinese, choose the Japanese word
+  3. **Word JP → ZH**: see a Japanese word, choose the Chinese meaning (easy / medium / hard tiers)
+  4. **Word ZH → JP**: see Chinese, choose the Japanese word (easy / medium / hard tiers)
   5. **Sentence comprehension**: see a sentence, choose the correct Chinese translation
-  6. **Lesson quiz**: drawn only from a specific lesson's word list
+  6. **Lesson word test**: drawn only from a specific lesson's word list; all 24 lessons can be started from the Quiz page or the lesson page
   7. **Mistake retry**: questions pulled from your mistake notebook
+- **Three word difficulty tiers**: all 240 words are auto-classified by kana length, kanji presence and lesson progression into easy 80 / medium 83 / hard 77; switch anytime and both questions and options come from the selected tier
 - **10 questions per set** (or fewer if the pool is smaller)
 - **Instant grading and context**: correct/wrong state, the right answer, and the source lesson appear immediately
 - **Combo system**: consecutive correct answers build a combo, trigger bonus feedback and sound, and update your best combo
@@ -329,7 +330,7 @@ python -m http.server 8765
 
 ## Automated verification
 
-`tests/` ships 5 Playwright regression scripts covering flows, navigation, motion, gamification, and page structure — **187 assertions in total**, all currently passing:
+`tests/` ships 6 Playwright regression scripts covering flows, navigation, motion, gamification, page structure, and word difficulty / per-lesson tests — **202 assertions in total**, all currently passing:
 
 | Script | Assertions | Coverage |
 | --- | --- | --- |
@@ -338,6 +339,7 @@ python -m http.server 8765
 | `tests/motion.js` | 39 | Entrance, nav motion, shockwaves, bounce, reduced-motion switch and default motion unaffected by OS settings |
 | `tests/game.js` | 46 | XP, levels, combo, milestones, sound effects and preferences |
 | `tests/page.js` | 35 | Page structure, breakpoints, View Transition fallback path |
+| `tests/quiz-levels.js` | 15 | Easy/medium/hard tier pools and question checks, all 24 lesson word tests and lesson-page entry |
 
 See [`tests/README.md`](tests/README.md) for setup and the demo recording script.
 
@@ -348,6 +350,7 @@ node tests\nav.js
 node tests\motion.js
 node tests\game.js
 node tests\page.js
+node tests\quiz-levels.js
 ```
 
 ## Data and privacy

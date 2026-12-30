@@ -59,7 +59,13 @@
     { type: 'mean', name: '单词中→日', icon: 'grammar', desc: '看中文，选出对应的日文' },
     { type: 'sentence', name: '例句理解', icon: 'quiz', desc: '看例句，选出正确的中文翻译' }
   ];
-  var QUIZ_TYPE_NAME = { kana: '假名识读', sound: '听音选字', word: '单词日→中', mean: '单词中→日', sentence: '例句理解', lesson: '本课随堂测验', mistakes: '错题重练' };
+  var QUIZ_TYPE_NAME = { kana: '假名识读', sound: '听音选字', word: '单词日→中', mean: '单词中→日', sentence: '例句理解', lesson: '本课单词测试', mistakes: '错题重练' };
+  var WORD_DIFFS = [
+    { id: 'easy', name: '简单', desc: '短假名、基础词与入门课' },
+    { id: 'medium', name: '中等', desc: '较长读音、汉字词与进阶课' },
+    { id: 'hard', name: '困难', desc: '长词、汉字词与高阶课次' }
+  ];
+  var WORD_DIFF_NAME = { easy: '简单', medium: '中等', hard: '困难' };
   var XC_LABEL = {
     particles: '助词速查', verbs: '动词变形规则表', adj: '形容词变形表', polite: '敬体 · 简体对照表', question: '疑问词速查',
     greet: '常用寒暄语', counter: '数量词 · 助数词', time: '时间表达', demonstrative: '指示词体系'
@@ -268,15 +274,39 @@
   /* =====================================================================
      3 · 派生计算
      ===================================================================== */
+  function wordDiffOf(x) {
+    /* 综合「假名长度 + 是否含汉字 + 课次进度」给每个词定档：
+       简单 = 0-1 分，中等 = 2 分，困难 = 3 分及以上 */
+    var k = String((x && (x.k || x.w)) || '');
+    var mora = 0;
+    for (var i = 0; i < k.length; i++) {
+      if ('ぁぃぅぇぉゃゅょっー'.indexOf(k.charAt(i)) < 0) mora++;
+    }
+    var hasKanji = /[\u4e00-\u9fff]/.test(String((x && x.w) || ''));
+    var lesson = +(x && x.lesson) || 0;
+    var score = (mora >= 6 ? 2 : (mora >= 5 ? 1 : 0)) +
+      (hasKanji ? 1 : 0) +
+      (lesson > 16 ? 2 : (lesson > 8 ? 1 : 0));
+    return score >= 3 ? 'hard' : (score === 2 ? 'medium' : 'easy');
+  }
+  function wordDiffCounts() {
+    var c = { easy: 0, medium: 0, hard: 0 };
+    wordList().forEach(function (x) { if (x.m) c[wordDiffOf(x)]++; });
+    return c;
+  }
   function wordList() {
     var out = [];
     LESSONS.forEach(function (l) {
       l.words.forEach(function (w, i) {
-        out.push({ id: l.n + '-' + i, w: w.w, k: w.k || '', m: w.m || '', t: w.t || '', lesson: l.n });
+        var item = { id: l.n + '-' + i, w: w.w, k: w.k || '', m: w.m || '', t: w.t || '', lesson: l.n };
+        item.diff = wordDiffOf(item);
+        out.push(item);
       });
     });
     (S.custom || []).forEach(function (c, i) {
-      out.push({ id: 'c' + i, w: c.w, k: c.k || '', m: c.m || '', t: '自建', lesson: 0 });
+      var item = { id: 'c' + i, w: c.w, k: c.k || '', m: c.m || '', t: '自建', lesson: 0 };
+      item.diff = wordDiffOf(item);
+      out.push(item);
     });
     return out;
   }
@@ -1093,6 +1123,7 @@
   var secId = 'particles';
   var REVIEW = null;
   var QUIZ = null;
+  var quizDiff = 'easy';
   var IMPORT_RESULT = null;
   var JUST = null;          /* 刚染的课：{n, from} */
   var FOCUS_AFTER = null;
@@ -1182,7 +1213,15 @@
         return { nav: 'words', title: '单词复习', pre: null };
       case 'grammar': return { nav: 'grammar', title: '语法速查', pre: null };
       case 'quiz':
-        if (cur.arg === 'session') return { nav: 'quiz', title: QUIZ ? (QUIZ_TYPE_NAME[QUIZ.type] || '答题') : '答题', pre: { label: '测验', href: '#/quiz' } };
+        if (cur.arg === 'session') {
+          var qTitle = '答题';
+          if (QUIZ) {
+            qTitle = QUIZ_TYPE_NAME[QUIZ.type] || '答题';
+            if (QUIZ.type === 'word' || QUIZ.type === 'mean') qTitle += ' · ' + (WORD_DIFF_NAME[QUIZ.diff] || '简单');
+            else if (QUIZ.type === 'lesson' && QUIZ.lessonN) qTitle = '第 ' + QUIZ.lessonN + ' 课单词测试';
+          }
+          return { nav: 'quiz', title: qTitle, pre: { label: '测验', href: '#/quiz' } };
+        }
         return { nav: 'quiz', title: '测验', pre: null };
       case 'extras': return { nav: 'extras', title: '附录表', pre: null };
       case 'data': return { nav: 'data', title: '导入导出', pre: null };
@@ -1920,7 +1959,7 @@
           (isDone
             ? '<button type="button" class="btn ghost" data-act="mark-learned" data-n="' + n + '">已学 · 点击取消</button>'
             : '<button type="button" class="btn primary" data-act="mark-learned" data-n="' + n + '">标记为已学</button>') +
-          '<button type="button" class="btn ghost" data-act="quiz-start" data-type="lesson" data-n="' + n + '">本课随堂测验</button>' +
+          '<button type="button" class="btn ghost" data-act="quiz-start" data-type="lesson" data-n="' + n + '">本课单词测试</button>' +
           '<button type="button" class="btn ghost" data-act="say-grammar" data-n="' + n + '">朗读本课语法</button>' +
         '</div>' +
         (isDone ? seal('了', 'seal-lg seal--head seal--drop') : '') +
@@ -2395,9 +2434,10 @@
   }
 
   /* ---------- 9.7 测验 ---------- */
-  function buildQuiz(type, lessonN) {
+  function buildQuiz(type, lessonN, diff) {
     var qs = [];
     var K = allKana();
+    var wd = (diff === 'easy' || diff === 'medium' || diff === 'hard') ? diff : quizDiff;
     if (type === 'mistakes') {
       var ms = (S.mistakes || []).slice();
       pick(ms, Math.min(10, ms.length)).forEach(function (m) {
@@ -2424,14 +2464,19 @@
         qs.push({ q: '', sub: '听发音，选出正确的假名', ans: c.k, opts: shuffle([c.k].concat(cands2)), speak: c.k, kind: 'kana', kana: c.k });
       });
     } else if (type === 'word' || type === 'mean' || type === 'lesson') {
-      var src = wordList().filter(function (x) { return x.m; });
+      var allWords = wordList().filter(function (x) { return x.m; });
+      var src = allWords;
+      var lessonObj = null;
       if (type === 'lesson') {
-        var l = LESSON_MAP[parseInt(lessonN, 10)];
-        if (l) src = src.filter(function (x) { return x.lesson === l.n; });
+        lessonObj = LESSON_MAP[parseInt(lessonN, 10)];
+        if (lessonObj) src = allWords.filter(function (x) { return x.lesson === lessonObj.n; });
+      } else {
+        src = allWords.filter(function (x) { return wordDiffOf(x) === wd; });
       }
-      var mode = type === 'mean' ? 'mean' : 'word';
-      pick(src, Math.min(10, src.length)).forEach(function (x) {
-        var pool = shuffle(src.filter(function (y) { return y.id !== x.id; }));
+      var poolSrc = src.length >= 4 ? src : allWords;
+      pick(src, Math.min(10, src.length)).forEach(function (x, qi) {
+        var mode = type === 'lesson' ? ((qi % 3 === 2) ? 'mean' : 'word') : (type === 'mean' ? 'mean' : 'word');
+        var pool = shuffle(poolSrc.filter(function (y) { return y.id !== x.id; }));
         var field = mode === 'word' ? 'm' : 'w';
         var ans = mode === 'word' ? x.m : x.w;
         var cands = [];
@@ -2439,12 +2484,18 @@
           var v = pool[i][field];
           if (v !== ans && cands.indexOf(v) < 0) cands.push(v);
         }
+        var sub;
+        if (type === 'lesson' && lessonObj) {
+          sub = '第 ' + lessonObj.n + ' 课单词 · ' + (mode === 'word' ? '日→中，选出中文意思' : '中→日，选出日文');
+        } else {
+          sub = (mode === 'word' ? '选出正确的中文意思' : '选出正确的日文') + ' · ' + WORD_DIFF_NAME[wd] + '难度';
+        }
         qs.push({
           q: mode === 'word' ? x.w : x.m,
-          sub: mode === 'word' ? '选出正确的中文意思' : '选出正确的日文',
+          sub: sub,
           ans: ans, opts: shuffle([ans].concat(cands)),
           speak: mode === 'word' ? (x.k || x.w) : '',
-          srcId: x.id, lesson: x.lesson, kind: 'word'
+          srcId: x.id, lesson: x.lesson, kind: 'word', diff: x.diff || wd
         });
       });
     } else if (type === 'sentence') {
@@ -2465,12 +2516,14 @@
     }
     return qs;
   }
-  function startQuiz(type, lessonN) {
+  function startQuiz(type, lessonN, diff) {
+    var wd = (diff === 'easy' || diff === 'medium' || diff === 'hard') ? diff : quizDiff;
+    if (type === 'word' || type === 'mean') quizDiff = wd;
     var qs = [];
-    try { qs = buildQuiz(type, lessonN); } catch (e) { qs = []; }
+    try { qs = buildQuiz(type, lessonN, wd); } catch (e) { qs = []; }
     if (!qs.length) { toast(type === 'mistakes' ? '错题本已经清空了，去测一组新的吧' : '题目不足，换个类型试试'); return; }
     QUIZ = {
-      type: type, lessonN: lessonN ? parseInt(lessonN, 10) : 0, qs: qs,
+      type: type, lessonN: lessonN ? parseInt(lessonN, 10) : 0, diff: wd, qs: qs,
       idx: 0, picked: null, right: 0, wrong: 0, done: false, results: [], celebrated: false, enter: true,
       combo: 0, prevCombo: 0, xpEarned: 0
     };
@@ -2481,15 +2534,41 @@
     var taken = +S.quiz.taken || 0, right = +S.quiz.right || 0;
     var rate = taken ? Math.round(right / taken * 100) : 0;
     var mc = (S.mistakes || []).length;
+    var dc = wordDiffCounts();
+    var diffHTML = '<div class="quiz-block diff-block">' +
+      '<div class="quiz-block-h"><b>单词难度</b><span>简单 ' + dc.easy + ' · 中等 ' + dc.medium + ' · 困难 ' + dc.hard + ' 词</span></div>' +
+      '<div class="diff-seg" role="group" aria-label="单词难度">' +
+        WORD_DIFFS.map(function (d) {
+          return '<button type="button" class="diff-btn' + (quizDiff === d.id ? ' on' : '') + '" data-act="quiz-diff" data-diff="' + d.id + '" aria-pressed="' + (quizDiff === d.id) + '">' +
+            '<b>' + d.name + '</b><i>' + dc[d.id] + ' 词</i><small>' + h(d.desc) + '</small></button>';
+        }).join('') +
+      '</div>' +
+      '<p class="diff-note">按假名长度、是否含汉字和课次进度自动归类；难度只影响「单词日→中」「单词中→日」的抽题范围。</p>' +
+      '</div>';
+    var lessonHTML = '<div class="quiz-block lesson-quiz-block">' +
+      '<div class="quiz-block-h"><b>每课单词测试</b><span>' + LESSONS.length + ' 课 · 每课 ' + (LESSONS[0] ? LESSONS[0].words.length : 10) + ' 词 · 日→中 / 中→日混合</span></div>' +
+      '<div class="lq-grid">' +
+        LESSONS.map(function (l) {
+          return '<button type="button" class="lq-btn" data-act="quiz-start" data-type="lesson" data-n="' + l.n + '" title="第 ' + l.n + ' 课 · ' + h(l.theme) + '">' +
+            '<span class="lq-num mono">' + pad2(l.n) + '</span>' +
+            '<span class="lq-theme">' + h(l.theme) + '</span>' +
+            '<span class="lq-go" aria-hidden="true">测</span></button>';
+        }).join('') +
+      '</div>' +
+      '</div>';
     setView('<div class="pg pg-quiz">' +
       '<h1 class="h1" data-focus>测验</h1>' +
       '<p class="sub">每组 10 题，答完立刻给反馈。答错的题回课程里再补一遍效果最好。</p>' +
+      diffHTML +
       '<div class="qcards">' +
         QUIZ_MODES.map(function (m, mi) {
+          var isWord = m.type === 'word' || m.type === 'mean';
+          var hint = isWord ? ('10 题 · ' + WORD_DIFF_NAME[quizDiff] + ' · ' + dc[quizDiff] + ' 词') : '10 题 · 约 3 分钟';
           return '<button type="button" class="qcard-btn" style="--i:' + mi + '" data-act="quiz-start" data-type="' + m.type + '">' +
-            icon(m.icon) + '<b>' + h(m.name) + '</b><i>10 题 · 约 3 分钟</i><span>' + h(m.desc) + '</span></button>';
+            icon(m.icon) + '<b>' + h(m.name) + '</b><i>' + h(hint) + '</i><span>' + h(m.desc) + '</span></button>';
         }).join('') +
       '</div>' +
+      lessonHTML +
       '<div class="mistake-bar' + (mc ? '' : ' off') + '">' +
         '<span class="mb-ico" aria-hidden="true">' + icon('undo') + '</span>' +
         '<div class="mb-t"><b>错题本 <span class="mono">' + mc + '</span></b>' +
@@ -2560,7 +2639,7 @@
     SAME_VIEW = !QUIZ.enter;
     setView('<div class="pg pg-quiz-session' + (QUIZ.enter ? ' enter' : '') + '"><div class="qz">' +
       '<div class="qbars" aria-hidden="true">' + bars + '</div>' +
-      '<div class="qz-card tilt' + (correct ? ' flash-gold' : '') + (answered && !correct ? ' flash-wrong' : '') + '">' +
+      '<div class="qz-card tilt' + (correct ? ' flash-gold' : '') + (answered && !correct ? ' flash-wrong' : '') + '" data-diff="' + h(QUIZ.diff || quizDiff) + '" data-qtype="' + h(QUIZ.type || '') + '">' +
         (correct ? '<span class="plus" aria-hidden="true">+1</span>' : '') +
         '<div class="qz-top"><span class="mono">第 ' + (QUIZ.idx + 1) + ' / ' + total + ' 题</span>' +
         '<span class="qz-top-r"><span class="mono">答对 ' + QUIZ.right + '</span>' + comboHTML + '</span></div>' +
@@ -3147,8 +3226,19 @@
         return;
       }
       case 'quiz-start':
-        startQuiz(el.getAttribute('data-type') || 'word', el.getAttribute('data-n'));
+        startQuiz(el.getAttribute('data-type') || 'word', el.getAttribute('data-n'), el.getAttribute('data-diff') || quizDiff);
         return;
+      case 'quiz-diff': {
+        var qd = el.getAttribute('data-diff');
+        if (!qd || !WORD_DIFF_NAME[qd] || qd === quizDiff) return;
+        quizDiff = qd;
+        vtSwap(function () { renderQuizEntry(); }, 0, function () {
+          var nb = document.querySelector('.diff-btn[data-diff="' + qd + '"]');
+          if (nb) { try { nb.focus({ preventScroll: true }); } catch (e) { nb.focus(); } }
+        });
+        live('单词难度已切换为' + WORD_DIFF_NAME[qd]);
+        return;
+      }
       case 'quiz-opt':
         answerQuiz(el.getAttribute('data-v'));
         return;
@@ -3156,7 +3246,7 @@
         quizNext();
         return;
       case 'quiz-again':
-        if (QUIZ) startQuiz(QUIZ.type, QUIZ.lessonN);
+        if (QUIZ) startQuiz(QUIZ.type, QUIZ.lessonN, QUIZ.diff);
         return;
       case 'end-quiz':
         go('#/quiz');

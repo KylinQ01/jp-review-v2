@@ -11,13 +11,14 @@
 | `motion.js` | 动效回归（首屏入场、导航拖尾、冲击波、回弹、减弱动效开关与系统设置不影响默认动效，39 项断言） |
 | `game.js` | 游戏化回归（XP、等级、连击、里程碑、音效开关，46 项断言） |
 | `page.js` | 各页面结构 / 响应式 / 降级路径回归（35 项断言） |
+| `quiz-levels.js` | 简单/中等/困难三档分池与抽题、24 课单词测试入口（15 项断言） |
 | `snap-v4.js` | v4.0「光感靛蓝」桌面 / 移动 / 夜染整页截图 |
 | `snap-motion.js` | 动效关键帧截图 |
 | `demo-record.js` | 演示动图录屏脚本（输出 webm 到 `tests/out/demo-raw/`） |
 | `preset.js` | 测试注入脚本，提供 `__CORRECT` 等辅助函数 |
 | `out/` | 运行产物（已忽略，不提交） |
 
-五套回归脚本当前共 **187 条断言，全部通过**（48 + 19 + 39 + 46 + 35）。
+六套回归脚本当前共 **202 条断言，全部通过**（48 + 19 + 39 + 46 + 35 + 15）。
 
 ## 运行环境
 
@@ -45,6 +46,7 @@ node tests\nav.js
 node tests\motion.js
 node tests\game.js
 node tests\page.js
+node tests\quiz-levels.js
 ```
 
 每条脚本结尾输出 `SUMMARY pass=<n> fail=<n>`，任一行 `FAIL` 会附带失败断言与现场信息。截图输出到 `tests/out/after-v3.0/`、`tests/out/v4-shots/`。
