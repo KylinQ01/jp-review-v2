@@ -339,8 +339,11 @@ jp-review-v2/
 │  └─ screens/             # 15 UI screenshots (desktop / mobile / night)
 ├─ docs/                   # Visual direction, UX spec, v2.1–v4.1 changelogs
 ├─ tests/                  # Playwright regression and recording scripts
+├─ tests/                  # Playwright regression and recording scripts
+├─ local-data/             # Local runtime data (created by start.bat, not committed)
+│  └─ state.json           # All progress: level / XP / achievements / review / notes / prefs
 ├─ start.bat               # Windows one-click local static server (no Python needed)
-├─ server.ps1              # Built-in PowerShell static server (loopback only)
+├─ server.ps1              # Built-in PowerShell static server (loopback only, with a progress-file API)
 ├─ .gitignore
 ├─ README.md               # Simplified Chinese
 ├─ README.ja.md            # Japanese
@@ -360,6 +363,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1" -Port 8765
 ```
 
 Keep that console window open while using the site; closing it stops the server. If port 8765 is already serving this site, double-clicking again just opens the page.
+
+**Where local data lives**: when opened through `start.bat`, all progress (level, XP, achievements, review history, notes, preferences) is saved automatically to `local-data\state.json` inside the project folder after every change — you can open it in Notepad to inspect it. Existing browser progress is migrated into that file the first time. When opened by double-clicking `index.html` or hosted statically, data still lives in the browser `localStorage`.
 
 **Option 3**: any static server, for example (with Python or Node.js installed):
 
@@ -400,7 +405,8 @@ node tests\features.js
 
 ## Data and privacy
 
-- Everything is written only to your current browser's `localStorage` (key `jph_review_v1`): **no network requests, no server uploads, no accounts**
+- When run locally through `start.bat`, all data is written automatically to `local-data\state.json` in the project folder (level, XP, achievements and every learning record). The server listens on loopback only, exposes nothing to the network and uploads nothing; the folder is listed in `.gitignore`
+- When opened as `index.html` or hosted statically, data is written only to the current browser's `localStorage` (key `jph_review_v1`): **no network requests, no accounts**
 - Export a JSON backup from Import & Export before changing devices or clearing browser data
 - Older saves are normalized automatically; exported files can migrate your progress or share your notes
 - The in-app content source note is shown on the page; lesson content is independently written and contains no textbook text
@@ -414,6 +420,7 @@ node tests\features.js
 - v4.1 motion enhancements: [10](docs/10-changelog-v4.1.md)
 - v4.2 feature expansion: dictation / Chinese→Japanese spelling, weak-point drills, N5 mock exam, learning roadmap, 14 achievements and 5 theme skins, PWA offline install, read-aloud rate/repeats and playlists, shadowing recorder
 - v4.3 N5 mock exam upgraded to past-paper simulation: two complete papers — Dec 2021 real exam (43 Q / 60 min) and official *Official Practice Workbook 2018* (67 Q / 75 min) with source passages, information-retrieval tables, three-section scores, and per-question explanations; local launcher switched to a zero-dependency PowerShell server (no Python required)
+- v4.4 Local data on disk: while `start.bat` is running, progress is saved automatically to `local-data\state.json` (level / XP / achievements / review / notes / preferences); existing browser progress is migrated on first launch and the import/export page shows the storage location; static hosting still falls back to browser storage
 
 ---
 

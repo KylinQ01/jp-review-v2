@@ -28,6 +28,8 @@
   var TOTAL_GRAMMAR = LESSONS.reduce(function (s, l) { return s + l.grammar.length; }, 0);
   var INTERVAL = [0, 1, 2, 4, 7, 15, 30, 60];
   var LS = 'jph_review_v1';
+  var API_STATE = '/api/state';
+  var STORE = { mode: 'browser', file: '', ready: false, dirty: false, timer: null, inflight: false, pending: false, error: '' };
 
   var NAV = [
     { id: 'home', name: '概览', icon: 'home', href: '#/home' },
@@ -271,6 +273,90 @@
   function save() {
     S.lastVisit = Date.now();
     try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+    queueServerSave();
+  }
+
+  /* ---- 本地文件存储：start.bat / server.ps1 运行时写入 local-data\state.json；静态托管回退 localStorage ---- */
+  function queueServerSave() {
+    if (STORE.mode !== 'file') return;
+    STORE.dirty = true;
+    if (STORE.timer) clearTimeout(STORE.timer);
+    STORE.timer = setTimeout(function () { STORE.timer = null; flushServerSave(false); }, 160);
+  }
+  function flushServerSave(beacon) {
+    if (STORE.mode !== 'file') return;
+    if (STORE.inflight && !beacon) { STORE.pending = true; return; }
+    STORE.dirty = false;
+    var body = JSON.stringify(S, null, 2);
+    if (beacon) {
+      var sent = false;
+      try {
+        if (navigator.sendBeacon) sent = navigator.sendBeacon(API_STATE, new Blob([body], { type: 'application/json' }));
+      } catch (e) {}
+      if (!sent) {
+        try {
+          fetch(API_STATE, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: body, cache: 'no-store', keepalive: body.length < 60000 }).catch(function () {});
+        } catch (e) {}
+      }
+      return;
+    }
+    STORE.inflight = true;
+    fetch(API_STATE, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: body, cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function () {
+        STORE.inflight = false;
+        STORE.error = '';
+        if (STORE.dirty || STORE.pending) {
+          STORE.pending = false;
+          if (!STORE.timer) flushServerSave(false);
+        }
+      })
+      .catch(function () {
+        STORE.inflight = false;
+        STORE.pending = false;
+        STORE.error = '保存失败，将自动重试';
+        STORE.dirty = true;
+        if (!STORE.timer) STORE.timer = setTimeout(function () { STORE.timer = null; flushServerSave(false); }, 1500);
+      });
+  }
+  function syncServerState() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    fetch(API_STATE, { cache: 'no-store', headers: { 'Accept': 'application/json' } })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (res) {
+        if (!res || res.ok !== true || res.storage !== 'file') throw new Error('not file storage');
+        STORE.mode = 'file';
+        STORE.file = res.file || '';
+        STORE.ready = true;
+        if (res.exists && res.data && typeof res.data === 'object') {
+          var loaded = norm(res.data);
+          var changed = JSON.stringify(loaded) !== JSON.stringify(S);
+          S = loaded;
+          rollDay();
+          try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+          if (changed) {
+            applyTheme(false);
+            applyMotion();
+            syncPrefs();
+            if (typeof router === 'function') router();
+          }
+        } else {
+          /* 首次在本地服务打开：把浏览器里已有的旧进度迁移进 local-data\state.json */
+          STORE.dirty = true;
+          flushServerSave(false);
+        }
+        updateStorageUI();
+      })
+      .catch(function () {
+        STORE.mode = 'browser';
+        STORE.ready = true;
+        updateStorageUI();
+      });
+  }
+  function updateStorageUI() {
+    if (CUR && CUR.name === 'data') {
+      try { renderData(); paintChrome(); } catch (e) {}
+    }
   }
 
   /* 跨天只重置 daily，不动 days / learned / words */
@@ -3718,16 +3804,20 @@
     var today = new Date();
     var dateStr = today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate());
     var imp = IMPORT_RESULT;
+    var storeLine = STORE.mode === 'file'
+      ? '存储方式：<b>本地文件</b> <span class="mono">' + h(STORE.file || 'local-data\\state.json') + '</span>（自动保存，含等级、经验、成就与全部学习记录）'
+      : '存储方式：<b>浏览器本地存储</b>（localStorage）· 用 start.bat 启动本地服务时会自动改存到项目文件夹 <span class="mono">local-data\\state.json</span>';
 
     setView('<div class="pg pg-data">' +
       '<h1 class="h1" data-focus>导入 · 导出 · 备份</h1>' +
-      '<p class="sub">所有数据只存在你这台设备的浏览器里，不会上传。换设备前先导出备份。</p>' +
+      '<p class="sub">所有数据只保存在本机，不会上传。本地服务运行时写入项目文件夹 local-data\\state.json；纯静态托管时回退到浏览器存储。换设备前可先导出备份。</p>' +
       (imp ? '<div class="impcard">已恢复备份 · 已染 ' + imp.after.learned + ' 课（' + (imp.after.learned - imp.before.learned >= 0 ? '+' : '') +
         (imp.after.learned - imp.before.learned) + '）· 掌握 ' + imp.after.mastered + ' 词</div>' : '') +
       '<div class="sumcard">' +
         '<p class="eyebrow">当前进度</p>' +
-        '<p class="sum-line">已染 ' + learnedN + ' 课 · 掌握 ' + mastered + ' 词 · 连击 ' + si.current + ' 天 · 笔记 ' + notesN + ' 条</p>' +
+        '<p class="sum-line">已染 ' + learnedN + ' 课 · 掌握 ' + mastered + ' 词 · 连击 ' + si.current + ' 天 · 等级 Lv.' + levelInfo(gameSafe().xp).lv + ' · 笔记 ' + notesN + ' 条</p>' +
         '<p class="sum-meta">数据生成于 <span class="mono">' + dateStr + '</span> · 共 ' + wordList().length + ' 个单词（含 ' + customN + ' 条自建）· 错题本 ' + mistakesN + ' 道</p>' +
+        '<p class="sum-meta">' + storeLine + '</p>' +
       '</div>' +
       '<div class="datagrid">' +
         '<div class="card dcard">' +
@@ -3786,7 +3876,7 @@
         '</div>' +
         '<div class="card dcard pwa-card" id="pwaCard">' +
           '<h2 class="dcard-h">' + icon('download') + '安装到桌面（离线可用）</h2>' +
-          '<p class="hint">安装为 PWA 应用后，图标会出现在桌面/开始菜单，断网也能继续刷词和测验；学习记录仍保存在本机浏览器里。</p>' +
+          '<p class="hint">安装为 PWA 应用后，图标会出现在桌面/开始菜单，断网也能继续刷词和测验；start.bat 运行时学习记录保存在 local-data\\state.json，纯静态打开时保存在浏览器本地。</p>' +
           '<div id="pwaBody"></div>' +
         '</div>' +
       '</div>' +
@@ -4570,6 +4660,21 @@
     if (!cold && prevVisit && dayKey(new Date(prevVisit)) !== dayKey()) {
       setTimeout(function () { toast('欢迎回来，今天的颜色配好了。'); }, 700);
     }
+
+    /* 本地服务运行时：从 local-data\state.json 读取进度，并把后续改动自动写回文件 */
+    window.addEventListener('pagehide', function () {
+      if (STORE.mode === 'file' && (STORE.dirty || STORE.inflight)) {
+        if (STORE.timer) { clearTimeout(STORE.timer); STORE.timer = null; }
+        flushServerSave(true);
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && STORE.mode === 'file' && (STORE.dirty || STORE.inflight)) {
+        if (STORE.timer) { clearTimeout(STORE.timer); STORE.timer = null; }
+        flushServerSave(true);
+      }
+    });
+    syncServerState();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

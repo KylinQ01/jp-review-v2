@@ -1,5 +1,5 @@
 /* 蓝染日课 Service Worker：离线缓存 App Shell 与全部课程数据 */
-var CACHE = 'jp-review-v2-v4.3.0';
+var CACHE = 'jp-review-v2-v4.4.0';
 var ASSETS = [
   './',
   './index.html',
@@ -43,6 +43,8 @@ self.addEventListener('fetch', function (event) {
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+  /* 本地数据接口永远走网络，不进 SW 缓存（GET 读 / POST 写进度文件） */
+  if (url.pathname.indexOf('/api/') === 0) return;
 
   /* 页面导航：缓存优先，断网回退到缓存首页 */
   if (req.mode === 'navigate') {

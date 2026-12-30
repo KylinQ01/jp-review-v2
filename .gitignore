@@ -4,6 +4,9 @@ _qa/
 # 测试运行产物（截图、录像）
 tests/out/
 
+# 本地运行进度数据（不在仓库里同步）
+local-data/
+
 # 依赖与系统文件
 node_modules/
 Thumbs.db
